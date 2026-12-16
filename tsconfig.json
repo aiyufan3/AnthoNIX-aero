@@ -4,6 +4,8 @@
     "checkJs": true,
     "noEmit": true,
     "strict": true,
+    // A window may be written as plain JavaScript, without a word about types.
+    "noImplicitAny": false,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
