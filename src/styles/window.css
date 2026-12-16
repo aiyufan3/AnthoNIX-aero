@@ -1,0 +1,263 @@
+/* A window: a tinted glass frame around a body that stays nearly white, so its text is always easy to read. */
+.window {
+  --step: calc(var(--slot, 0) * 34px);
+  --width: 480px;
+  --top: calc(72px + var(--step));
+
+  position: absolute;
+  top: var(--top);
+
+  /* The cascade stops where the next step would leave the screen. */
+  left: min(max(140px, 50% - 300px) + var(--step), 100% - var(--width) - 12px);
+  display: flex;
+  flex-direction: column;
+  width: var(--width);
+  max-height: calc(100% - var(--top) - 28px);
+  padding: 0 7px 7px;
+  border: 1px solid rgb(2 34 70 / 72%);
+  border-radius: 9px;
+  background:
+    linear-gradient(
+      rgb(255 255 255 / 62%),
+      rgb(255 255 255 / 18%) 17px,
+      transparent 18px
+    ),
+    linear-gradient(
+      115deg,
+      rgb(255 255 255 / 34%),
+      transparent 32% 62%,
+      rgb(255 255 255 / 26%)
+    ),
+    color-mix(in srgb, var(--tint) 46%, transparent);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 62%),
+    0 8px 22px rgb(0 20 55 / 34%);
+  backdrop-filter: blur(14px) saturate(1.3);
+  outline: none;
+}
+
+.window[data-front] {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 78%),
+    0 14px 44px rgb(0 20 55 / 58%);
+}
+
+.window:not([data-front]) {
+  background:
+    linear-gradient(
+      rgb(255 255 255 / 50%),
+      rgb(255 255 255 / 22%) 17px,
+      transparent 18px
+    ),
+    color-mix(in srgb, var(--tint) 22%, rgb(255 255 255 / 34%));
+}
+
+.window-bar {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  height: 36px;
+}
+
+.window-title {
+  overflow: hidden;
+  margin: 0;
+  padding: 7px 12px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 0 6px #fff,
+    0 0 10px #fff,
+    0 0 14px #fff;
+  white-space: nowrap;
+}
+
+.window-close {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 22px;
+  border: 1px solid rgb(70 8 8 / 80%);
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(#f0b3a6, #d7563f 48%, #b1200d 52%, #e8794f);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 50%);
+  cursor: pointer;
+}
+
+.window-close::before,
+.window-close::after {
+  position: absolute;
+  top: 9px;
+  left: 17px;
+  width: 13px;
+  height: 2.5px;
+  background: #fff;
+  box-shadow: 0 0 2px rgb(60 0 0 / 80%);
+  content: '';
+  rotate: 45deg;
+}
+
+.window-close::after {
+  rotate: -45deg;
+}
+
+.window-close:hover {
+  filter: brightness(1.15);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 60%),
+    0 0 12px #ff7a55;
+}
+
+.window-body {
+  overflow: auto;
+  min-height: 120px;
+  padding: 18px 22px 22px;
+  border: 1px solid rgb(2 34 70 / 60%);
+  border-radius: 3px;
+  background: linear-gradient(#fff, #f3fafe);
+  overscroll-behavior: contain;
+}
+
+.window-body h3 {
+  margin: 0 0 6px;
+  color: #0a4c8c;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.window-body p,
+.window-body ol,
+.window-body pre {
+  margin: 0 0 14px;
+}
+
+.window-body ol {
+  padding-left: 22px;
+}
+
+.window-body code {
+  font:
+    13px/1.5 ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+}
+
+.window-body pre {
+  overflow: auto;
+  margin-bottom: 0;
+  padding: 10px 12px;
+  border: 1px solid #c4dcec;
+  border-radius: 4px;
+  background: #eaf5fc;
+}
+
+.glass-button {
+  min-height: 34px;
+  padding: 4px 18px;
+  border: 1px solid #2c6a9c;
+  border-radius: 5px;
+  background: linear-gradient(#f5fbff, #d8eefb 48%, #b5ddf5 52%, #d3f0fd);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 80%);
+  cursor: pointer;
+}
+
+.glass-button:hover {
+  background: linear-gradient(#fff, #e4f6ff 48%, #bfe7fd 52%, #dcf7ff);
+}
+
+/* A finger needs more room than a pointer. */
+@media (pointer: coarse) or (width < 700px) {
+  .window-bar {
+    height: 48px;
+  }
+
+  .window-title {
+    padding-top: 13px;
+    font-size: 16px;
+  }
+
+  .window-close {
+    width: 60px;
+    height: 44px;
+  }
+
+  .window-close::before,
+  .window-close::after {
+    top: 20px;
+    left: 22px;
+    width: 16px;
+  }
+
+  .glass-button {
+    min-height: 44px;
+  }
+}
+
+/* A phone on its side, or any low window: the cascade keeps to small steps near the top. */
+@media (height < 560px) {
+  .window {
+    --step: calc(var(--slot, 0) * 10px);
+    --top: calc(10px + var(--step));
+
+    max-height: calc(100% - var(--top) - 8px);
+  }
+}
+
+@media (width < 700px) {
+  .window {
+    --step: calc(var(--slot, 0) * 14px);
+    --top: calc(max(12px, env(safe-area-inset-top)) + var(--step));
+
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: calc(100% - var(--top) - 76px);
+  }
+}
+
+/* Without blur, or for a reader who asked for less see-through, the frame turns solid. */
+@media (prefers-reduced-transparency: reduce) {
+  .window,
+  .window:not([data-front]) {
+    background: color-mix(in srgb, var(--tint) 40%, #fff);
+    backdrop-filter: none;
+  }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .window,
+  .window:not([data-front]) {
+    background: color-mix(in srgb, var(--tint) 40%, #fff);
+  }
+}
+
+/* With the reader's own colours there is no glass: plain surfaces, and a cross that stands out on them. */
+@media (forced-colors: active) {
+  .window,
+  .window:not([data-front]),
+  .window-body,
+  .window-body pre {
+    background: Canvas;
+  }
+
+  .window-title {
+    text-shadow: none;
+  }
+
+  .window-close {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+  }
+
+  .window-close::before,
+  .window-close::after {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+}

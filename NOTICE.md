@@ -7,8 +7,8 @@ Everything in this repository, except the `brand/` folder and the name
 
 ## What it does not cover
 
-The name, the logo, the default wallpaper and the background story. They are in
-`brand/`, under the terms in [brand/LICENSE.md](brand/LICENSE.md). In short: you
+The name, and the logo and default wallpaper in `brand/`. They are under the
+terms in [brand/LICENSE.md](brand/LICENSE.md). In short: you
 may show them as they are in your fork; you may not take them out of it, sell
 them, or present your own project as this one.
 

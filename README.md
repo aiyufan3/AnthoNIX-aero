@@ -1,8 +1,50 @@
 # AnthoNIX Aero
 
-A Frutiger Aero desktop for the web. Under construction: nothing here is ready
-to use yet.
+A Frutiger Aero desktop for the web: glass windows over a bright sea, in plain
+JavaScript and CSS with no runtime dependencies.
 
-The code is under the [MIT licence](LICENSE). The name, logo, wallpaper and
-background story are not: see [NOTICE.md](NOTICE.md). Not affiliated with
+Under construction. Windows open and close; moving them, the taskbar and the
+rest come next.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 22.15 or later and nothing else.
+
+```bash
+git clone https://github.com/aiyufan3/Anthonix-aero.git
+cd Anthonix-aero
+npm start
+```
+
+Then open the address it prints.
+
+## Make it yours
+
+Change `aero.config.js`: the name, the texts, the tint, the pictures and the
+list of windows are all there. A new window is one more entry in that list and
+one file in `windows/`.
+
+`npm run build` checks the file and names the field when something is wrong.
+
+A picture or sound for a window goes into `windows/` as well. It needs a line in
+`media.json` that says where it comes from and under which terms, and so do a
+logo and a wallpaper of your own. The leak scan asks for that line, and also
+stops keys, addresses and other things that should not be public.
+
+## How it is put together
+
+| Folder           | What is in it                                           |
+| ---------------- | ------------------------------------------------------- |
+| `src/`           | The desktop itself                                      |
+| `windows/`       | One file for each window                                |
+| `brand/`         | The default logo and wallpaper, with terms of their own |
+| `scripts/steps/` | The build: small numbered steps, run in order           |
+
+To work on the code, run `npm install`, then `npm run check` and
+`npx playwright install chromium webkit` with `npm run e2e`.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The name, the logo and the
+default wallpaper are not: see [NOTICE.md](NOTICE.md). Not affiliated with
 Microsoft.
