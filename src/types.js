@@ -22,6 +22,41 @@
  */
 
 /**
+ * @typedef {object} Link
+ * @property {string} label
+ * @property {string} href An address that starts with https://, http:// or mailto:.
+ */
+
+/**
+ * The person this desktop belongs to: content/person.js.
+ * @typedef {object} Person
+ * @property {boolean} fictional True for a made-up person; the windows then say so.
+ * @property {string} name
+ * @property {string} role
+ * @property {string} place
+ * @property {string[]} about Paragraphs.
+ * @property {Link[]} links
+ */
+
+/**
+ * One entry of content/projects.js.
+ * @typedef {object} Project
+ * @property {string} title
+ * @property {number} year
+ * @property {string} summary
+ * @property {string[]} tags
+ * @property {string} [href]
+ */
+
+/**
+ * One entry of content/notes.js.
+ * @typedef {object} Note
+ * @property {string} date As "2026-12-16".
+ * @property {string} title
+ * @property {string[]} text Paragraphs.
+ */
+
+/**
  * What a window's module gets besides the element it draws in.
  * @typedef {object} WindowContext
  * @property {Config} config
@@ -30,9 +65,11 @@
 
 /**
  * A file in windows/ exports `render`, which may be async. It may return a function that runs when the window
- * closes.
+ * closes. It may also export `problems`, which checks the content it shows.
  * @typedef {object} WindowModule
  * @property {(host: HTMLElement, context: WindowContext) => void | (() => void) | Promise<void | (() => void)>} render
+ * @property {() => string[]} [problems] What is wrong with the content the window shows; the build runs it and stops
+ *   when there is anything.
  */
 
 export {};

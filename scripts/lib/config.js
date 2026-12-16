@@ -134,9 +134,14 @@ async function moduleProblems(at, id, root) {
   if (!isFile(root, path)) return [`${at}.id: there is no file "${path}"`];
   try {
     const module = await load(join(root, path));
-    return typeof module.render === 'function'
-      ? []
-      : [`${at}.id: ${path} must export a function called render`];
+    if (typeof module.render !== 'function')
+      return [`${at}.id: ${path} must export a function called render`];
+    // A window may check the content it shows; its lines say which file and field are wrong.
+    if (typeof module.problems !== 'function') return [];
+    const found = module.problems();
+    return Array.isArray(found)
+      ? found.map(String)
+      : [`${at}.id: ${path} problems() must return a list`];
   } catch (error) {
     return [
       `${at}.id: ${path} does not load (${error instanceof Error ? error.message : error}); ` +

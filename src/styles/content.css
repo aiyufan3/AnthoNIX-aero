@@ -1,0 +1,121 @@
+/* What the windows that show content/ share: a line that says the person is made up, a profile, cards, tags and
+   links. */
+.notice {
+  margin: 0 0 14px;
+  padding: 6px 10px;
+  border: 1px solid #ecd08a;
+  border-radius: 4px;
+  background: #fff8e1;
+  color: #5a4300;
+  font-size: 13px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 14px;
+}
+
+.profile h3 {
+  margin: 0;
+}
+
+.monogram {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 28%,
+    color-mix(in srgb, var(--tint) 45%, #fff),
+    var(--tile) 70%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 60%),
+    0 2px 6px rgb(0 30 70 / 35%);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgb(0 30 70 / 60%);
+}
+
+.window-body .meta {
+  margin: 0 0 8px;
+  color: #45627c;
+  font-size: 13px;
+}
+
+.window-body h4 {
+  margin: 18px 0 6px;
+  color: #0a4c8c;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.window-body a {
+  color: #0a58a8;
+  text-underline-offset: 2px;
+}
+
+.links {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.cards {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  padding: 12px 14px;
+  border: 1px solid #c4dcec;
+  border-radius: 6px;
+  background: linear-gradient(#fff, #eef7fd);
+}
+
+.card h3 {
+  font-size: 17px;
+}
+
+.card p:last-child {
+  margin-bottom: 0;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags li {
+  padding: 1px 9px;
+  border: 1px solid #b9d6ea;
+  border-radius: 999px;
+  background: #eaf5fc;
+  color: #0a4c8c;
+  font-size: 12px;
+}
+
+.note + .note {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #d6e7f3;
+}
+
+@media (forced-colors: active) {
+  .notice,
+  .card,
+  .tags li {
+    border-color: CanvasText;
+  }
+}

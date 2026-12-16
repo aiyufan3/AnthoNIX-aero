@@ -14,6 +14,6 @@
     "lib": ["es2024", "dom", "dom.iterable"],
     "types": ["node"]
   },
-  "include": ["*.js", "src", "windows", "scripts", "tests"],
+  "include": ["*.js", "src", "windows", "content", "scripts", "tests"],
   "exclude": ["tests/site/windows"]
 }

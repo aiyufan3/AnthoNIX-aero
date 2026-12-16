@@ -6,7 +6,7 @@ const code = (/** @type {string} */ text) => el('code', {}, text);
 /** @type {import('../src/types.js').WindowModule['render']} */
 export function render(host) {
   host.append(
-    el('h3', {}, 'One file makes it yours'),
+    el('h3', {}, 'Two places make it yours'),
     el(
       'ol',
       {},
@@ -17,6 +17,21 @@ export function render(host) {
         'Open ',
         code('aero.config.js'),
         ' and change the name, the title and the tint.',
+      ),
+      el(
+        'li',
+        {},
+        'Put yourself in ',
+        code('content/'),
+        ': ',
+        code('person.js'),
+        ', ',
+        code('projects.js'),
+        ' and ',
+        code('notes.js'),
+        '. Set ',
+        code('fictional'),
+        ' to false.',
       ),
       el('li', {}, 'Run ', code('npm start'), ' to see it.'),
     ),
@@ -34,7 +49,7 @@ export function render(host) {
       'pre',
       { tabindex: '0', 'aria-label': 'Example' },
       code(
-        "// aero.config.js\n{ id: 'notes', title: 'Notes', icon: 'book' }\n\n// windows/notes.js\nexport function render(host) {\n  host.textContent = 'Hello';\n}",
+        "// aero.config.js\n{ id: 'hello', title: 'Hello', icon: 'chat' }\n\n// windows/hello.js\nexport function render(host) {\n  host.textContent = 'Hello';\n}",
       ),
     ),
   );
