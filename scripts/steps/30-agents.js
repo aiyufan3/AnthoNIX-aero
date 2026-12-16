@@ -69,7 +69,7 @@ export async function run({ root, out, config }) {
       '',
       `- Name: ${person.name}${person.fictional ? ' (made up)' : ''}`,
       `- Role: ${person.role}`,
-      `- Place: ${person.place}`,
+      ...(person.place ? [`- Place: ${person.place}`] : []),
       ...person.links.map(({ label, href }) => `- [${label}](${href})`),
       '',
       ...person.about.flatMap((text) => [text, '']),
