@@ -1,7 +1,44 @@
 # Anthonix Aero
 
-A Frutiger Aero desktop for the web. Under construction: nothing here is ready
-to use yet.
+A Frutiger Aero desktop for the web: glass windows over a bright sea, in plain
+JavaScript and CSS with no runtime dependencies.
+
+Under construction. Windows open and close; moving them, the taskbar and the
+rest come next.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 22 or later and nothing else.
+
+```bash
+git clone https://github.com/aiyufan3/Anthonix-aero.git
+cd Anthonix-aero
+npm start
+```
+
+Then open the address it prints.
+
+## Make it yours
+
+Change `aero.config.js`: the name, the texts, the tint, the pictures and the
+list of windows are all there. A new window is one more entry in that list and
+one file in `windows/`.
+
+`npm run build` checks the file and names the field when something is wrong.
+
+## How it is put together
+
+| Folder           | What is in it                                           |
+| ---------------- | ------------------------------------------------------- |
+| `src/`           | The desktop itself                                      |
+| `windows/`       | One file for each window                                |
+| `brand/`         | The default logo and wallpaper, with terms of their own |
+| `scripts/steps/` | The build: small numbered steps, run in order           |
+
+To work on the code, run `npm install`, then `npm run check` and
+`npx playwright install chromium` with `npm run e2e`.
+
+## Licence
 
 The code is under the [MIT licence](LICENSE). The name, logo, wallpaper and
 background story are not: see [NOTICE.md](NOTICE.md). Not affiliated with
