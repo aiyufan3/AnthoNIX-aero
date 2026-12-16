@@ -3,7 +3,7 @@
 ## What the MIT licence covers
 
 Everything in this repository, except the `brand/` folder and the name
-"Anthonix Aero".
+"AnthoNIX Aero".
 
 ## What it does not cover
 

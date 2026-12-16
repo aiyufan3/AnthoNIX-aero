@@ -1,4 +1,4 @@
-# Anthonix Aero
+# AnthoNIX Aero
 
 A Frutiger Aero desktop for the web. Under construction: nothing here is ready
 to use yet.
