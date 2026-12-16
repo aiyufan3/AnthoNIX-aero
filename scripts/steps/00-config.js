@@ -11,7 +11,7 @@ export async function run(build) {
   });
   // Each line names the file to fix: the configuration's own lines get its name in front.
   const problems = (await configProblems(config, build.root)).map((line) =>
-    /^(windows|content)\/[^\s:]+: /.test(line) ? line : `${name}: ${line}`,
+    /^[^\s:]+\.js: /.test(line) ? line : `${name}: ${line}`,
   );
   // The content is checked once the configuration is right.
   if (!problems.length)

@@ -42,8 +42,9 @@ set `fictional` to `false` in `person.js`. A new project or note is one more
 entry in its file.
 
 The leak scan stops a real email address, so that none is published by mistake.
-To publish yours, run `npm run scan`, and put the line it prints into
-`scan-allow.txt`, under a line that starts with `#` and says why.
+To publish yours, add a line such as `email you@example.org`, with your own
+address, to `scan-allow.txt`. It is then allowed everywhere: in the files, the
+history and the built site.
 
 `npm run build` checks these files and names the file, the entry and the field
 when something is wrong.
