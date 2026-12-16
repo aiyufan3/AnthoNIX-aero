@@ -1,4 +1,4 @@
-/* The startup screen: deep water with the light above it, the logo in a glass orb, and bubbles on their way up. */
+/* The startup screen: deep water with the light above it, the logo, and bubbles on their way up. */
 .startup {
   position: fixed;
   inset: 0;
@@ -40,59 +40,44 @@
   text-align: center;
 }
 
-.startup-orb {
+/* The logo itself, glowing in the tint. The light that crosses it with the first chime keeps to its shape: theme.css
+   gives the light the logo as its mask. */
+.startup-logo {
   position: relative;
-  display: grid;
-  place-items: center;
   width: 132px;
   height: 132px;
-  overflow: hidden;
-  border-radius: 50%;
-  background:
-    radial-gradient(
-      circle at 50% 120%,
-      rgb(160 255 250 / 55%),
-      transparent 60%
-    ),
-    rgb(255 255 255 / 10%);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 45%),
-    inset 0 -10px 24px rgb(120 230 255 / 30%),
-    0 0 44px color-mix(in srgb, var(--tint) 60%, transparent),
-    0 12px 30px rgb(0 10 30 / 50%);
 }
 
-.startup-orb img {
-  width: 84px;
-  height: 84px;
+.startup-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 20px color-mix(in srgb, var(--tint) 70%, transparent))
+    drop-shadow(0 10px 16px rgb(0 10 30 / 45%));
 }
 
-/* The gloss over the upper half, and the light that crosses it with the first chime. */
-.startup-orb::before,
-.startup-orb::after {
+.startup-glint {
   position: absolute;
-  content: '';
+  inset: 0;
+  overflow: hidden;
 }
 
-.startup-orb::before {
-  inset: 4px 16px 54%;
-  border-radius: 50% 50% 46% 46% / 64% 64% 36% 36%;
-  background: linear-gradient(rgb(245 253 255 / 88%), rgb(220 248 255 / 0%));
-}
-
-.startup-orb::after {
+.startup-glint::after {
+  position: absolute;
   inset: -20%;
   background: linear-gradient(
     105deg,
     transparent 38%,
-    rgb(255 255 255 / 85%) 50%,
+    rgb(255 255 255 / 80%) 50%,
     transparent 62%
   );
   translate: -100% 0;
+  content: '';
 }
 
-[data-state='rising'] .startup-orb::after,
-[data-state='leaving'] .startup-orb::after {
+[data-state='rising'] .startup-glint::after,
+[data-state='leaving'] .startup-glint::after {
   animation: startup-glint 900ms ease-out var(--glint) both;
 }
 
@@ -247,14 +232,9 @@
     padding: 12px;
   }
 
-  .startup-orb {
+  .startup-logo {
     width: 84px;
     height: 84px;
-  }
-
-  .startup-orb img {
-    width: 54px;
-    height: 54px;
   }
 
   .startup-name {
@@ -270,7 +250,7 @@
 /* Without movement: the first bubbles wait under the orb and the rest stay away. */
 @media (prefers-reduced-motion: reduce) {
   .startup .bubble,
-  .startup .startup-orb::after {
+  .startup .startup-glint::after {
     animation: none !important;
   }
 
@@ -280,7 +260,6 @@
 }
 
 @media (forced-colors: active) {
-  .startup-orb,
   .startup-enter {
     border: 1px solid CanvasText;
   }

@@ -1,8 +1,17 @@
 // Writes index.html from src/page.html, with the configuration in its head and in its text, and theme.css with its
 // tint and wallpaper, so that the first picture the page draws has them already.
 import { readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { extname, join } from 'node:path';
+import { iconsFor } from '../lib/icons.js';
 
+const TYPES = {
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.avif': 'image/avif',
+};
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 
 /** @param {string} text */
@@ -22,6 +31,10 @@ export async function run({ root, out, config }) {
     lang: config.lang,
     tint: escapeHtml(config.tint),
     logo: escapeHtml(encodeURI(config.logo)),
+    logoType:
+      TYPES[
+        /** @type {keyof typeof TYPES} */ (extname(config.logo).toLowerCase())
+      ],
     robots: config.listed ? 'index, follow' : 'noindex, nofollow',
     // Inside a script element only "<" could end it early.
     config: JSON.stringify(config).replaceAll('<', '\\u003c'),
@@ -30,6 +43,14 @@ export async function run({ root, out, config }) {
       ? '<button type="button" class="startup-enter">Enter</button>'
       : '',
   };
+  // The small ones first: a browser that can show the logo itself takes the last that it can.
+  const icons = iconsFor(root, config.logo);
+  values.icons = icons
+    ? [
+        `<link rel="icon" href="${escapeHtml(encodeURI(icons.ico))}" sizes="16x16 32x32 48x48" />`,
+        `<link rel="apple-touch-icon" href="${escapeHtml(encodeURI(icons.touch))}" />`,
+      ].join('\n    ')
+    : '';
   const template = await readFile(join(root, 'src/page.html'), 'utf8');
   const page = template.replace(/\{\{(\w+)\}\}/g, (_, key) => {
     if (!(key in values))
@@ -40,7 +61,9 @@ export async function run({ root, out, config }) {
   // The configuration check allows only "#" and hex digits in the tint, and a plain path for the wallpaper.
   await writeFile(
     join(out, 'theme.css'),
-    `:root {\n  --tint: ${config.tint};\n}\n\nbody {\n  background-image: url("${encodeURI(config.wallpaper)}");\n}\n`,
+    `:root {\n  --tint: ${config.tint};\n}\n\nbody {\n  background-image: url("${encodeURI(config.wallpaper)}");\n}\n\n` +
+      // The light that crosses the logo on the startup screen keeps to the logo's own shape.
+      `.startup-glint {\n  -webkit-mask: url("${encodeURI(config.logo)}") center / contain no-repeat;\n  mask: url("${encodeURI(config.logo)}") center / contain no-repeat;\n}\n`,
   );
   return config.listed
     ? 'open to search engines'

@@ -1,6 +1,6 @@
 {
   "brand/logo.svg": {
-    "source": "Drawn for this project",
+    "source": "The AnthoNIX mark, drawn by the author",
     "terms": "brand/LICENSE.md"
   },
   "brand/wallpaper.svg": {
@@ -10,5 +10,13 @@
   "sounds/startup.mp3": {
     "source": "Synthesised by the author from sine waves and noise, with no samples or recordings",
     "terms": "LICENSE"
+  },
+  "brand/favicon.ico": {
+    "source": "Made from brand/logo.svg",
+    "terms": "brand/LICENSE.md"
+  },
+  "brand/apple-touch-icon.png": {
+    "source": "Made from brand/logo.svg",
+    "terms": "brand/LICENSE.md"
   }
 }
