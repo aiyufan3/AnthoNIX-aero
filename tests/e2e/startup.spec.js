@@ -36,6 +36,16 @@ const sound = (page) =>
     return { paused: audio.paused, src: audio.getAttribute('src') };
   });
 
+/**
+ * The page's clock stands still and moves only when a test moves it, so that a slow machine sees the same
+ * moments as a fast one. Sounds still play in real time.
+ * @param {Page} page
+ */
+async function stopClock(page) {
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1_000);
+}
+
 /** @param {Page} page */
 const state = (page) => page.locator('#startup').getAttribute('data-state');
 /** Read at once: a waiting check would let the page's clock run on. @param {Page} page */
@@ -53,7 +63,7 @@ test('with a sound it waits for a press, plays the sound once and brings up the 
   page,
 }, info) => {
   await listen(page);
-  await page.clock.install();
+  await stopClock(page);
   await page.goto(info.config.metadata.own);
   const startup = page.locator('#startup');
   const enter = startup.getByRole('button', { name: 'Enter' });
@@ -83,10 +93,12 @@ test('with a sound it waits for a press, plays the sound once and brings up the 
 
 test('a sound that begins in time is not cut', async ({ page }, info) => {
   await listen(page);
-  await page.clock.install();
+  await stopClock(page);
   await page.goto(info.config.metadata.own);
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => 'begun' in window && window.begun);
+  await expect
+    .poll(() => page.evaluate(() => 'begun' in window && window.begun))
+    .toBe(true);
   await page.clock.runFor(1_100);
   expect(await sound(page)).toEqual({
     paused: false,
@@ -99,7 +111,7 @@ test('a sound that does not begin within a second is left out', async ({
   problems,
 }, info) => {
   await listen(page);
-  await page.clock.install();
+  await stopClock(page);
   let release = () => {};
   const held = new Promise((resolve) => (release = () => resolve(null)));
   await page.route('**/*.mp3', async (route) => {
@@ -127,10 +139,12 @@ test('a skip lets the sound die away, and stops one that has not begun', async (
   problems,
 }, info) => {
   await listen(page);
-  await page.clock.install();
+  await stopClock(page);
   await page.goto(info.config.metadata.own);
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => 'begun' in window && window.begun);
+  await expect
+    .poll(() => page.evaluate(() => 'begun' in window && window.begun))
+    .toBe(true);
   await page.keyboard.press('Escape');
   expect((await sound(page)).paused).toBe(false);
   await page.clock.runFor(500);
@@ -201,7 +215,7 @@ test('the keyboard skips it from anywhere, and a held key does not', async ({
 
 test('without a sound it runs at once and plays nothing', async ({ page }) => {
   await listen(page);
-  await page.clock.install();
+  await stopClock(page);
   await page.goto('./');
   const startup = page.locator('#startup');
   expect(await state(page)).toBe('rising');
@@ -225,7 +239,7 @@ test('without a sound it runs at once and plays nothing', async ({ page }) => {
 
 test('without movement nothing moves and it ends sooner', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.clock.install();
+  await stopClock(page);
   await page.goto('./');
   const moving = await page
     .locator('#startup')
