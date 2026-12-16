@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{lang}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <meta name="robots" content="{{robots}}" />
+    <meta name="theme-color" content="{{tint}}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="{{name}}" />
+    <meta property="og:title" content="{{title}}" />
+    <meta property="og:description" content="{{description}}" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="{{logo}}" />
+    <link rel="stylesheet" href="src/styles/desktop.css" />
+    <link rel="stylesheet" href="src/styles/window.css" />
+    <script type="application/json" id="aero-config">
+      {{config}}
+    </script>
+    <script type="module" src="src/main.js"></script>
+  </head>
+  <body>
+    <main id="desktop">
+      <h1 class="visually-hidden">{{name}}</h1>
+      <noscript
+        ><p class="no-script">
+          {{description}} It needs JavaScript to run.
+        </p></noscript
+      >
+    </main>
+  </body>
+</html>

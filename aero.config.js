@@ -1,0 +1,28 @@
+// The one file to change to make this desktop yours.
+// `npm run build` checks it, and stops with the name of the field when something is wrong.
+
+/** @type {import('./src/types.js').Config} */
+export default {
+  name: 'Anthonix Aero',
+  title: 'Anthonix Aero',
+  description: 'A Frutiger Aero desktop that lives in a web page.',
+  lang: 'en',
+
+  // Search engines are asked to stay away until this is true.
+  listed: false,
+
+  // The tint of the glass, as #rrggbb.
+  tint: '#3aa0e8',
+
+  // Both files come with their own terms: see brand/LICENSE.md.
+  logo: 'brand/logo.svg',
+  wallpaper: 'brand/wallpaper.svg',
+
+  // The desktop's windows, in the order of their icons.
+  // `id` is also the file that draws the window: windows/<id>.js.
+  // `icon` is one of the names in src/icons.js.
+  windows: [
+    { id: 'welcome', title: 'Welcome', icon: 'globe' },
+    { id: 'make-it-yours', title: 'Make it yours', icon: 'brush' },
+  ],
+};
