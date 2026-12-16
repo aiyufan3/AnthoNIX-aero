@@ -1,5 +1,5 @@
 // A window on a phone: a sheet with three heights.
-import { expect, test } from './problems.js';
+import { arrive, expect, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
 /** @param {Page} page */
@@ -24,7 +24,7 @@ async function pull(
 
 test.beforeEach(async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'a wide screen has windows that float');
-  await page.goto('./');
+  await arrive(page);
   await page.locator('[data-opens="first"]').click();
 });
 

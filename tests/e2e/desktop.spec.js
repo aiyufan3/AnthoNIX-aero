@@ -1,4 +1,4 @@
-import { expect, test } from './problems.js';
+import { arrive, expect, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
 /** @param {Page} page @param {string} id */
@@ -7,7 +7,7 @@ const win = (page, id) => page.locator(`[data-window="${id}"]`);
 const icon = (page, id) => page.locator(`[data-opens="${id}"]`);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./');
+  await arrive(page);
 });
 
 test('a window opens from its icon with the focus in it, and closing gives the focus back', async ({

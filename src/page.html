@@ -23,19 +23,34 @@
     <link rel="stylesheet" href="src/styles/desktop.css" />
     <link rel="stylesheet" href="src/styles/window.css" />
     <link rel="stylesheet" href="src/styles/taskbar.css" />
+    <link rel="stylesheet" href="src/styles/startup.css" />
+    <link rel="stylesheet" href="theme.css" />
     <script type="application/json" id="config">
       {{config}}
     </script>
     <script type="module" src="src/main.js"></script>
   </head>
   <body>
+    <div
+      id="startup"
+      class="startup"
+      role="dialog"
+      aria-labelledby="startup-name"
+      tabindex="-1"
+    >
+      <div class="startup-card">
+        <span class="startup-orb"><img src="{{logo}}" alt="" /></span>
+        <p id="startup-name" class="startup-name">{{name}}</p>
+        {{enter}}
+        <noscript
+          ><p class="no-script">
+            {{description}} It needs JavaScript to run.
+          </p></noscript
+        >
+      </div>
+    </div>
     <main id="desktop">
       <h1 class="visually-hidden">{{name}}</h1>
-      <noscript
-        ><p class="no-script">
-          {{description}} It needs JavaScript to run.
-        </p></noscript
-      >
     </main>
   </body>
 </html>

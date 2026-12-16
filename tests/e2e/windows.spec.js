@@ -1,5 +1,5 @@
 // Moving, sizing and putting away windows on a wide screen.
-import { expect, test } from './problems.js';
+import { arrive, expect, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
 /** @param {Page} page @param {string} [id] */
@@ -20,7 +20,7 @@ async function take(page, /** @type {[number, number][]} */ ...path) {
 
 test.beforeEach(async ({ page, hasTouch }) => {
   test.skip(hasTouch, 'a phone has sheets');
-  await page.goto('./');
+  await arrive(page);
   await page.locator('[data-opens="first"]').press('Enter');
   await expect(win(page).getByRole('heading', { level: 3 })).toBeVisible();
 });

@@ -18,6 +18,10 @@ export default {
   logo: 'brand/logo.svg',
   wallpaper: 'brand/wallpaper.svg',
 
+  // Played as the startup screen begins, after a press, since a browser plays nothing before one.
+  // null for none: then the startup screen runs at once, without waiting for a press.
+  sound: 'sounds/startup.mp3',
+
   // The desktop's windows, in the order of their icons.
   // `id` is also the file that draws the window: windows/<id>.js.
   // `icon` is one of the names in src/icons.js.

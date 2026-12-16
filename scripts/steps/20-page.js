@@ -1,4 +1,5 @@
-// Writes index.html from src/page.html, with the configuration in its head and in its text.
+// Writes index.html from src/page.html, with the configuration in its head and in its text, and theme.css with its
+// tint and wallpaper, so that the first picture the page draws has them already.
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -19,11 +20,15 @@ export async function run({ root, out, config }) {
     title: escapeHtml(config.title),
     description: escapeHtml(config.description),
     lang: config.lang,
-    tint: config.tint,
+    tint: escapeHtml(config.tint),
     logo: escapeHtml(encodeURI(config.logo)),
     robots: config.listed ? 'index, follow' : 'noindex, nofollow',
     // Inside a script element only "<" could end it early.
     config: JSON.stringify(config).replaceAll('<', '\\u003c'),
+    // Written now and shown by startup.js, so that it never pushes the name up when it appears.
+    enter: config.sound
+      ? '<button type="button" class="startup-enter">Enter</button>'
+      : '',
   };
   const template = await readFile(join(root, 'src/page.html'), 'utf8');
   const page = template.replace(/\{\{(\w+)\}\}/g, (_, key) => {
@@ -32,6 +37,11 @@ export async function run({ root, out, config }) {
     return values[key];
   });
   await writeFile(join(out, 'index.html'), page);
+  // The configuration check allows only "#" and hex digits in the tint, and a plain path for the wallpaper.
+  await writeFile(
+    join(out, 'theme.css'),
+    `:root {\n  --tint: ${config.tint};\n}\n\nbody {\n  background-image: url("${encodeURI(config.wallpaper)}");\n}\n`,
+  );
   return config.listed
     ? 'open to search engines'
     : 'hidden from search engines';

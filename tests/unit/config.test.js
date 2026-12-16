@@ -37,6 +37,12 @@ test('a missing field, an unknown field and a wrong value are each named', async
   assert.match((await problems({ tint: 'blue' }))[0], /^tint: /);
   assert.match((await problems({ listed: 'no' }))[0], /^listed: /);
   assert.match((await problems({ lang: 'English!' }))[0], /^lang: /);
+  // The tint goes into a style sheet, so nothing but the colour may get in.
+  assert.match(
+    (await problems({ tint: '#123456; } body { color: red' }))[0],
+    /^tint: /,
+  );
+  assert.match((await problems({ tint: 'x #123456' }))[0], /^tint: /);
   assert.deepEqual(await configProblems(null, root), [
     'the file must export an object by default',
   ]);
@@ -51,6 +57,30 @@ test('a picture must be a file of the project', async () => {
     /^wallpaper: .*inside/,
   );
   assert.match((await problems({ logo: '/etc/x.png' }))[0], /^logo: .*inside/);
+  // A path goes into a style sheet and an address, so it holds no quotes, brackets or spaces.
+  for (const wallpaper of [
+    'pictures/a"b.svg',
+    'pictures/a)b.svg',
+    'pictures/a b.svg',
+  ])
+    assert.match(
+      (await problems({ wallpaper }))[0],
+      /^wallpaper: use only letters/,
+    );
+});
+
+test('the sound is a sound file of the project, or null for none', async () => {
+  const { sound, ...rest } = config;
+  assert.equal(sound, null);
+  assert.deepEqual(await configProblems(rest, root), ['sound: is missing']);
+  assert.deepEqual(await problems({ sound: 'pictures/none.mp3' }), [
+    'sound: there is no file "pictures/none.mp3"',
+  ]);
+  assert.match(
+    (await problems({ sound: 'pictures/logo.svg' }))[0],
+    /^sound: must be the path of a sound, or null/,
+  );
+  assert.match((await problems({ sound: '../x.mp3' }))[0], /^sound: .*inside/);
 });
 
 test('each wrong window is named by its place in the list', async () => {

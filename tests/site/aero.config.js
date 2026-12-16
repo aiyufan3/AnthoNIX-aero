@@ -11,6 +11,7 @@ export default {
   tint: '#f5f5dc',
   logo: 'pictures/logo.svg',
   wallpaper: 'pictures/wallpaper.svg',
+  sound: null,
   windows: [
     { id: 'first', title: 'First', icon: 'globe' },
     { id: 'second', title: 'Second', icon: 'brush' },

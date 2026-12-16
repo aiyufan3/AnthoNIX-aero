@@ -27,3 +27,18 @@ export const test = /** @type {typeof base.extend<{ problems: string[] }>} */ (
   ],
 });
 export { expect };
+
+/**
+ * Opens the page and goes past the startup screen at once, as a visitor in a hurry does: Enter starts it where it
+ * waits for a press, and Escape skips the rest.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} [url]
+ */
+export async function arrive(page, url = './') {
+  await page.goto(url);
+  const startup = page.locator('#startup');
+  if (await startup.getByRole('button', { name: 'Enter' }).count())
+    await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(startup).toHaveCount(0);
+}

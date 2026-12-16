@@ -1,4 +1,4 @@
-import { expect, test } from './problems.js';
+import { arrive, expect, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
 /** @param {Page} page @param {string} id */
@@ -10,7 +10,7 @@ const start = (page) => page.getByRole('button', { name: 'Start' });
 /** @param {Page} page */
 const menu = (page) => page.getByRole('navigation', { name: 'Start menu' });
 
-test.beforeEach(({ page }) => page.goto('./'));
+test.beforeEach(({ page }) => arrive(page));
 
 test('the taskbar shows every open window, puts the front one away and brings it back', async ({
   page,

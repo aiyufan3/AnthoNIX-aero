@@ -1,11 +1,11 @@
 // The site as aero.config.js describes it, whatever that is.
 import config from '../../aero.config.js';
-import { expect, test } from './problems.js';
+import { arrive, expect, test } from './problems.js';
 
 test('every configured window opens from its icon and closes again', async ({
   page,
 }, info) => {
-  await page.goto(info.config.metadata.own);
+  await arrive(page, info.config.metadata.own);
   await expect(page).toHaveTitle(config.title);
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.locator('.start-name')).toHaveText(config.name);

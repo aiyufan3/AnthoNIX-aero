@@ -76,6 +76,8 @@ test('another configuration makes another site, with nothing left of the first',
     `og:description" content="${description}"`,
     `name="description" content="${description}"`,
     `<h1 class="visually-hidden">${name}</h1>`,
+    `<p id="startup-name" class="startup-name">${name}</p>`,
+    'It needs JavaScript to run.',
   ])
     assert.ok(page.includes(part), part);
   const data = /id="config">(.*?)<\/script>/s.exec(page)?.[1] ?? '';
@@ -94,6 +96,45 @@ test('the name of this project stands in the configuration alone, never in the c
           /anthonix/i,
           entry.name,
         );
+});
+
+test('the startup sound, and the Enter button that plays it, come only when there is one', () => {
+  const page = () => readFileSync(join(out, 'index.html'), 'utf8');
+  writeFileSync(join(root, 'pictures/hello.mp3'), 'not really a sound');
+  assert.equal(build({ sound: 'pictures/hello.mp3' }).status, 0);
+  assert.ok(existsSync(join(out, 'pictures/hello.mp3')));
+  assert.match(page(), /<button type="button" class="startup-enter">Enter</);
+  assert.equal(build({ sound: null }).status, 0);
+  assert.ok(!existsSync(join(out, 'pictures/hello.mp3')));
+  assert.doesNotMatch(page(), /startup-enter/);
+  rmSync(join(root, 'pictures/hello.mp3'));
+});
+
+test('the tint and the wallpaper are in a style sheet of the site, there from the first picture', () => {
+  assert.equal(build({ tint: '#123abc' }).status, 0);
+  assert.equal(
+    readFileSync(join(out, 'theme.css'), 'utf8'),
+    ':root {\n  --tint: #123abc;\n}\n\nbody {\n  background-image: url("pictures/wallpaper.svg");\n}\n',
+  );
+  assert.match(
+    readFileSync(join(out, 'index.html'), 'utf8'),
+    /<link rel="stylesheet" href="theme.css" \/>/,
+  );
+});
+
+test('every blur has the name older Safari knows it by', () => {
+  for (const name of readdirSync(join(here, 'src/styles'))) {
+    const css = readFileSync(join(here, 'src/styles', name), 'utf8');
+    const plain = [...css.matchAll(/^\s*backdrop-filter: ([^;]+);$/gm)];
+    const prefixed = [
+      ...css.matchAll(/^\s*-webkit-backdrop-filter: ([^;]+);$/gm),
+    ];
+    assert.deepEqual(
+      prefixed.map((x) => x[1]),
+      plain.map((x) => x[1]),
+      name,
+    );
+  }
 });
 
 test('search engines stay away until the configuration lets them in', () => {

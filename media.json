@@ -6,5 +6,9 @@
   "brand/wallpaper.svg": {
     "source": "Drawn for this project",
     "terms": "brand/LICENSE.md"
+  },
+  "sounds/startup.mp3": {
+    "source": "Synthesised by the author from sine waves and noise, with no samples or recordings",
+    "terms": "LICENSE"
   }
 }
