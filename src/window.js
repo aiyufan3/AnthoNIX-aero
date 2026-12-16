@@ -1,34 +1,53 @@
-// One window: a glass frame with a title, a close button and a body that the window's own file fills.
+// One window: a glass frame with a title, three buttons and a body that the window's own file fills.
 import { el } from './dom.js';
+import { createFrame } from './frame.js';
 
 /**
  * @param {import('./types.js').WindowEntry} entry
  * @param {import('./types.js').WindowContext} context
- * @param {{ onClose: () => void, onFront: () => void }} events
+ * @param {object} options
+ * @param {HTMLElement} options.desktop
+ * @param {number} options.slot
+ * @param {() => void} options.onClose
+ * @param {() => void} options.onAway
+ * @param {() => void} options.onFront
  */
-export function createWindow(entry, context, { onClose, onFront }) {
+export function createWindow(
+  entry,
+  context,
+  { desktop, slot, onClose, onAway, onFront },
+) {
   const titleId = `window-${entry.id}`;
   const body = el('div', { class: 'window-body' });
-  const closeButton = el('button', {
-    class: 'window-close',
-    type: 'button',
-    'aria-label': `Close ${entry.title}`,
-  });
+  /** @param {string} name @param {string} label */
+  const button = (name, label) =>
+    el('button', {
+      class: `window-button window-${name}`,
+      type: 'button',
+      'aria-label': `${label} ${entry.title}`,
+    });
+  const awayButton = button('away', 'Minimise');
+  const sizeButton = button('size', 'Maximise');
+  const closeButton = button('close', 'Close');
+  const bar = el(
+    'header',
+    { class: 'window-bar' },
+    el('h2', { class: 'window-title', id: titleId }, entry.title),
+    awayButton,
+    sizeButton,
+    closeButton,
+  );
   const node = el(
     'section',
     {
       class: 'window',
       role: 'dialog',
       'aria-labelledby': titleId,
+      'aria-describedby': 'window-keys',
       'data-window': entry.id,
       tabindex: '-1',
     },
-    el(
-      'header',
-      { class: 'window-bar' },
-      el('h2', { class: 'window-title', id: titleId }, entry.title),
-      closeButton,
-    ),
+    bar,
     body,
   );
 
@@ -45,7 +64,23 @@ export function createWindow(entry, context, { onClose, onFront }) {
     }
   };
 
+  const frame = createFrame(node, bar, {
+    desktop,
+    slot,
+    onAway,
+    onSize(large) {
+      node.toggleAttribute('data-large', large);
+      sizeButton.setAttribute(
+        'aria-label',
+        `${large ? 'Restore' : 'Maximise'} ${entry.title}`,
+      );
+    },
+  });
+  frame.draw();
+
   closeButton.addEventListener('click', onClose);
+  awayButton.addEventListener('click', onAway);
+  sizeButton.addEventListener('click', frame.toggleLarge);
   node.addEventListener('pointerdown', onFront);
   node.addEventListener('focusin', onFront);
 
@@ -69,6 +104,7 @@ export function createWindow(entry, context, { onClose, onFront }) {
 
   return {
     node,
+    refit: frame.draw,
     remove() {
       closed = true;
       node.remove();

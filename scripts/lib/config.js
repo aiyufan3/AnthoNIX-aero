@@ -20,6 +20,15 @@ const isText = (value) => typeof value === 'string' && value.trim() !== '';
 /** @param {unknown} value @param {RegExp} pattern @returns {value is string} */
 const fits = (value, pattern) =>
   typeof value === 'string' && pattern.test(value);
+/** @param {unknown} value */
+function isLanguage(value) {
+  if (typeof value !== 'string') return false;
+  try {
+    return Intl.getCanonicalLocales(value).length === 1;
+  } catch {
+    return false;
+  }
+}
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 const isRecord = (value) =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -42,7 +51,7 @@ export async function configProblems(config, root) {
   for (const field of TEXT)
     if (field in config && !isText(config[field]))
       problems.push(`${field}: must be some text`);
-  if ('lang' in config && !fits(config.lang, /^[a-z]{2,3}(-[A-Za-z0-9]+)*$/))
+  if ('lang' in config && !isLanguage(config.lang))
     problems.push('lang: must be a language code such as "en"');
   if ('listed' in config && typeof config.listed !== 'boolean')
     problems.push('listed: must be true or false');

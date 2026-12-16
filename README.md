@@ -3,8 +3,8 @@
 A Frutiger Aero desktop for the web: glass windows over a bright sea, in plain
 JavaScript and CSS with no runtime dependencies.
 
-Under construction. Windows open and close; moving them, the taskbar and the
-rest come next.
+Under construction. The desktop, its windows, the taskbar and the Start menu
+work; a startup screen, more windows and an assistant come next.
 
 ## Run it
 
@@ -17,6 +17,16 @@ npm start
 ```
 
 Then open the address it prints.
+
+## Use it
+
+| To               | With a mouse                                     | With keys, while the window has the focus | On a phone                    |
+| ---------------- | ------------------------------------------------ | ----------------------------------------- | ----------------------------- |
+| Move             | Drag the title bar                               | Arrow keys                                |                               |
+| Size             | Drag an edge or a corner                         | Shift and arrow keys                      | Pull the title bar up or down |
+| Fill a half      | Drag to the left or right edge and wait a moment |                                           |                               |
+| Fill the desktop | Drag to the top, or double-click the title bar   | The button in the title bar               | The button in the title bar   |
+| Close            | The red button                                   | Escape                                    | The red button                |
 
 ## Make it yours
 
