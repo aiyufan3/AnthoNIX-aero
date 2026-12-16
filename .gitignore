@@ -1,0 +1,12 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+
+# Secrets never belong here. Only the example file, with empty values, is kept.
+.env
+.env.*
+!.env.example
+.dev.vars
