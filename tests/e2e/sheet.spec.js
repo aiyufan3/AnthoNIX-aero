@@ -25,7 +25,7 @@ async function pull(
 test.beforeEach(async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'a wide screen has windows that float');
   await arrive(page);
-  await page.locator('[data-opens="first"]').click();
+  await page.locator('[data-opens="first"]').tap();
 });
 
 test('it rests at three heights, and goes to the taskbar when it is pulled down', async ({

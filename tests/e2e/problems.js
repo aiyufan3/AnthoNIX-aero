@@ -29,6 +29,17 @@ export const test = /** @type {typeof base.extend<{ problems: string[] }>} */ (
 export { expect };
 
 /**
+ * Opens a desktop icon the way a visitor would: a double click with a mouse, a tap with a finger.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} id
+ */
+export async function openIcon(page, id) {
+  const icon = page.locator(`[data-opens="${id}"]`);
+  if (test.info().project.use.hasTouch) await icon.tap();
+  else await icon.dblclick();
+}
+
+/**
  * Opens the page and goes past the startup screen at once, as a visitor in a hurry does: Enter starts it where it
  * waits for a press, and Escape skips the rest.
  * @param {import('@playwright/test').Page} page

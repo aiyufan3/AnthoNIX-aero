@@ -1,0 +1,229 @@
+// The icons on the desktop, which behave as on a desktop of that time. A click selects one, a double click or
+// Enter opens it, and Ctrl or ⌘ with a click adds one to the selection or takes it away. A drag that starts on the
+// empty desktop draws a box and selects every icon the box touches; Shift, Ctrl or ⌘ keeps what was selected
+// before. The arrow keys walk from icon to icon, Ctrl or ⌘ and A selects them all, and Escape lets go of them. A
+// finger opens an icon with one tap.
+import { el } from './dom.js';
+import { boxBetween, nextTo, touched } from './selection.js';
+import { tile } from './tile.js';
+
+/** Below this a press on the empty desktop is still a click. */
+const START = 4;
+/** @type {Record<string, 'left' | 'right' | 'up' | 'down'>} */
+const ARROWS = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+};
+
+/** @param {Element} node */
+const boxOf = (node) => {
+  const { left, top, right, bottom } = node.getBoundingClientRect();
+  return { left, top, right, bottom };
+};
+
+/**
+ * @param {import('./types.js').WindowEntry[]} entries
+ * @param {(id: string) => void} open
+ */
+export function createDesktopIcons(entries, open) {
+  const items = entries.map((entry) =>
+    el(
+      'li',
+      {
+        class: 'icon',
+        role: 'option',
+        tabindex: '-1',
+        'aria-selected': 'false',
+        'data-opens': entry.id,
+      },
+      tile(entry.icon),
+      el('span', { class: 'icon-label' }, entry.title),
+    ),
+  );
+  const list = el(
+    'ul',
+    {
+      class: 'icons',
+      role: 'listbox',
+      'aria-label': 'Desktop',
+      'aria-multiselectable': 'true',
+      'aria-describedby': 'icons-hint',
+    },
+    ...items,
+  );
+  const hint = el(
+    'p',
+    { id: 'icons-hint', class: 'visually-hidden' },
+    'Double-click or press Enter to open.',
+  );
+  const node = el('nav', { 'aria-label': 'Desktop' }, list, hint);
+  items[0]?.setAttribute('tabindex', '0');
+
+  /** @type {Set<HTMLElement>} */
+  let selected = new Set();
+  /** @param {Iterable<HTMLElement>} chosen */
+  const select = (chosen) => {
+    selected = new Set(chosen);
+    for (const item of items)
+      item.setAttribute('aria-selected', String(selected.has(item)));
+  };
+  /** The one icon that Tab comes to. @param {HTMLElement} item */
+  const settle = (item) => {
+    for (const other of items)
+      other.setAttribute('tabindex', other === item ? '0' : '-1');
+  };
+  /** @param {HTMLElement} item */
+  const focus = (item) => {
+    settle(item);
+    item.focus({ preventScroll: false });
+  };
+  /** @param {HTMLElement} item */
+  const openOne = (item) => open(/** @type {string} */ (item.dataset.opens));
+
+  list.addEventListener('focusin', ({ target }) => {
+    if (target instanceof HTMLLIElement && items.includes(target))
+      settle(target);
+  });
+
+  /** What kind of pointer pressed last: a finger opens at once. */
+  let pointer = '';
+  for (const item of items) {
+    item.addEventListener('pointerdown', (event) => {
+      pointer = event.pointerType;
+      if (event.button !== 0 || pointer === 'touch') return;
+      if (event.ctrlKey || event.metaKey) {
+        const next = new Set(selected);
+        if (next.has(item)) next.delete(item);
+        else next.add(item);
+        select(next);
+      } else if (!selected.has(item)) select([item]);
+    });
+    item.addEventListener('click', (event) => {
+      // A click from the keyboard or a screen reader has no count: it means open.
+      if (event.detail === 0 || pointer === 'touch') return openOne(item);
+      // A plain click on one of several that are selected leaves that one alone.
+      if (!event.ctrlKey && !event.metaKey && event.detail === 1)
+        select([item]);
+    });
+    item.addEventListener('dblclick', () => openOne(item));
+  }
+
+  list.addEventListener('keydown', (event) => {
+    const item = /** @type {HTMLLIElement} */ (event.target);
+    const at = items.indexOf(item);
+    if (at < 0 || event.isComposing) return;
+    const many = event.ctrlKey || event.metaKey;
+    const way = ARROWS[event.key];
+    if (way || event.key === 'Home' || event.key === 'End') {
+      const to =
+        event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? items.length - 1
+            : nextTo(items.map(boxOf), at, way);
+      event.preventDefault();
+      if (to < 0) return;
+      focus(items[to]);
+      // With Ctrl or ⌘ the focus moves on its own, as in a list of files.
+      if (!many) select([items[to]]);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (event.repeat) return;
+      for (const one of selected.has(item) ? [...selected] : [item])
+        openOne(one);
+    } else if (event.key === ' ') {
+      event.preventDefault();
+      if (!many) select([item]);
+      else if (selected.has(item))
+        select([...selected].filter((one) => one !== item));
+      else select([...selected, item]);
+    } else if (many && event.key.toLowerCase() === 'a') {
+      event.preventDefault();
+      select(items);
+    } else if (event.key === 'Escape' && selected.size) {
+      // Taken here, so that it does not also close the window in front.
+      event.preventDefault();
+      select([]);
+    }
+  });
+
+  // A drag from the empty desktop draws the box.
+  list.addEventListener('pointerdown', (press) => {
+    if (
+      press.button !== 0 ||
+      !press.isPrimary ||
+      press.pointerType === 'touch' ||
+      !(press.target instanceof Element) ||
+      press.target.closest('.icon')
+    )
+      return;
+    const before = selected;
+    const keep = press.shiftKey || press.ctrlKey || press.metaKey;
+    const from = { x: press.clientX, y: press.clientY };
+    const boxes = items.map(boxOf);
+    const area = el('div', { class: 'marquee', 'aria-hidden': 'true' });
+    let drawn = false;
+    const stop = new AbortController();
+    const { signal } = stop;
+    /** @param {boolean} done */
+    const finish = (done) => {
+      if (signal.aborted) return;
+      stop.abort();
+      area.remove();
+      if (!done) select(before);
+      // A click on the empty desktop lets go of every icon.
+      else if (!drawn && !keep) select([]);
+    };
+    list.setPointerCapture(press.pointerId);
+    list.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.pointerId !== press.pointerId) return;
+        if (event.buttons === 0) return finish(true);
+        const to = { x: event.clientX, y: event.clientY };
+        if (!drawn) {
+          if (Math.hypot(to.x - from.x, to.y - from.y) < START) return;
+          drawn = true;
+          node.append(area);
+        }
+        const box = boxBetween(from, to);
+        area.style.setProperty('left', `${box.left}px`);
+        area.style.setProperty('top', `${box.top}px`);
+        area.style.setProperty('width', `${box.right - box.left}px`);
+        area.style.setProperty('height', `${box.bottom - box.top}px`);
+        const hit = touched(box, boxes).map((i) => items[i]);
+        select(keep ? [...before, ...hit] : hit);
+      },
+      { signal },
+    );
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+      list.addEventListener(
+        type,
+        (event) => {
+          if (/** @type {PointerEvent} */ (event).pointerId === press.pointerId)
+            finish(type === 'pointerup');
+        },
+        { signal },
+      );
+    addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Escape') return;
+        if (drawn) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        finish(false);
+      },
+      { signal, capture: true },
+    );
+  });
+
+  return {
+    node,
+    /** @param {string} id */
+    icon: (id) => items.find((item) => item.dataset.opens === id),
+  };
+}

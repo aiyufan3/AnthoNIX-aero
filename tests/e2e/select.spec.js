@@ -1,0 +1,148 @@
+// Desktop icons as on a desktop of the time: a click selects, a double click or Enter opens, a drag on the empty
+// desktop draws a box, and the arrow keys walk between icons.
+import { arrive, expect, test } from './problems.js';
+
+/** @typedef {import('@playwright/test').Page} Page */
+
+/** @param {Page} page @param {string} id */
+const icon = (page, id) => page.locator(`[data-opens="${id}"]`);
+/** @param {Page} page */
+const chosen = (page) =>
+  page
+    .locator('[data-opens][aria-selected="true"]')
+    .evaluateAll((all) => all.map((x) => x.getAttribute('data-opens')));
+/** @param {Page} page */
+const windows = (page) => page.locator('[data-window]').count();
+
+test.beforeEach(async ({ page }) => {
+  await arrive(page);
+});
+
+test('a click selects, a double click opens, and Ctrl or ⌘ adds and takes away', async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, 'a finger opens with one tap');
+  await icon(page, 'first').click();
+  expect(await chosen(page)).toEqual(['first']);
+  expect(await windows(page)).toBe(0);
+  await icon(page, 'second').click();
+  expect(await chosen(page)).toEqual(['second']);
+  await icon(page, 'first').click({ modifiers: ['ControlOrMeta'] });
+  expect(await chosen(page)).toEqual(['first', 'second']);
+  await icon(page, 'second').click({ modifiers: ['ControlOrMeta'] });
+  expect(await chosen(page)).toEqual(['first']);
+  await icon(page, 'second').dblclick();
+  await expect(page.locator('[data-window="second"]')).toBeVisible();
+  expect(await windows(page)).toBe(1);
+});
+
+test('a finger opens an icon with one tap', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'a mouse selects first');
+  await icon(page, 'first').tap();
+  await expect(page.locator('[data-window="first"]')).toBeVisible();
+});
+
+test('a drag on the empty desktop draws a box and selects what it touches; Escape puts it back', async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, 'a finger scrolls the desktop instead');
+  const first = await icon(page, 'first').boundingBox();
+  if (!first) throw new Error('no icon');
+  const boxes = await page
+    .locator('[data-opens]')
+    .evaluateAll((all) =>
+      all.map((x) => [
+        x.getAttribute('data-opens'),
+        x.getBoundingClientRect().toJSON(),
+      ]),
+    );
+  // From the empty right of the desktop to the middle of the first icon: the first row of icons.
+  const from = { x: 1200, y: first.y + 6 };
+  const to = { x: first.x + first.width / 2, y: first.y + first.height / 2 };
+  const expected = boxes
+    .filter(
+      ([, r]) =>
+        r.left < from.x && r.right > to.x && r.top < to.y && r.bottom > from.y,
+    )
+    .map(([id]) => id);
+  expect(expected.length).toBeGreaterThan(1);
+
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await expect(page.locator('.marquee')).toBeVisible();
+  expect((await chosen(page)).toSorted()).toEqual(expected.toSorted());
+  await page.mouse.up();
+  await expect(page.locator('.marquee')).toHaveCount(0);
+  expect((await chosen(page)).toSorted()).toEqual(expected.toSorted());
+
+  // Escape in the middle of a drag puts the selection back as it was.
+  await page.mouse.move(1200, 700);
+  await page.mouse.down();
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2, {
+    steps: 8,
+  });
+  expect((await chosen(page)).toSorted()).not.toEqual(expected.toSorted());
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.marquee')).toHaveCount(0);
+  await page.mouse.up();
+  expect((await chosen(page)).toSorted()).toEqual(expected.toSorted());
+
+  // With Shift a box keeps what was selected before; without, a box that touches nothing lets it go.
+  await page.keyboard.down('Shift');
+  await page.mouse.move(1200, 700);
+  await page.mouse.down();
+  await page.mouse.move(1180, 680, { steps: 4 });
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  expect((await chosen(page)).toSorted()).toEqual(expected.toSorted());
+  await page.mouse.move(1200, 700);
+  await page.mouse.down();
+  await page.mouse.move(1180, 680, { steps: 4 });
+  await page.mouse.up();
+  expect(await chosen(page)).toEqual([]);
+  await icon(page, 'first').click();
+
+  // A click on the empty desktop lets go of them all.
+  await page.mouse.click(1200, 700);
+  expect(await chosen(page)).toEqual([]);
+});
+
+test('Tab comes to the icons once, the arrow keys walk them, Enter opens and Escape lets go', async ({
+  page,
+}) => {
+  // The keyboard skipped the startup screen, so it starts on the first icon.
+  await expect(icon(page, 'first')).toBeFocused();
+  // Only one icon is in the Tab order: Tab leaves them, and Shift and Tab comes back to the same one.
+  expect(await page.locator('[data-opens][tabindex="0"]').count()).toBe(1);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[data-opens]:focus')).toHaveCount(0);
+  await page.keyboard.press('Shift+Tab');
+  await expect(icon(page, 'first')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  const below = await page.evaluate(() =>
+    document.activeElement?.getAttribute('data-opens'),
+  );
+  expect(below).not.toBe('first');
+  expect(await chosen(page)).toEqual([below]);
+  await page.keyboard.press('Home');
+  await expect(icon(page, 'first')).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+a');
+  expect((await chosen(page)).length).toBe(12);
+  await page.keyboard.press('Escape');
+  expect(await chosen(page)).toEqual([]);
+  // Ctrl or ⌘ with Space picks a second one without letting go of the first.
+  await page.keyboard.press('Space');
+  await page.keyboard.press('ControlOrMeta+End');
+  await expect(icon(page, 'more-8')).toBeFocused();
+  expect(await chosen(page)).toEqual(['first']);
+  await page.keyboard.press('ControlOrMeta+Space');
+  expect(await chosen(page)).toEqual(['first', 'more-8']);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-window]')).toHaveCount(2);
+  // Escape on a window closes it, as before.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-window]')).toHaveCount(1);
+});

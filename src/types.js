@@ -61,6 +61,7 @@
  * @typedef {object} WindowContext
  * @property {Config} config
  * @property {(id: string) => void} open Opens another window, or brings it to the front.
+ * @property {() => void} close Closes this window.
  */
 
 /**

@@ -30,6 +30,7 @@ export default {
     { id: 'about', title: 'About', icon: 'person' },
     { id: 'projects', title: 'Projects', icon: 'folder' },
     { id: 'notes', title: 'Notes', icon: 'book' },
+    { id: 'shell', title: 'Shell', icon: 'terminal' },
     { id: 'make-it-yours', title: 'Make it yours', icon: 'brush' },
   ],
 };

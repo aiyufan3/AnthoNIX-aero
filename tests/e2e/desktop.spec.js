@@ -1,4 +1,4 @@
-import { arrive, expect, test } from './problems.js';
+import { arrive, expect, openIcon, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
 /** @param {Page} page @param {string} id */
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 test('a window opens from its icon with the focus in it, and closing gives the focus back', async ({
   page,
 }) => {
-  await icon(page, 'first').click();
+  await openIcon(page, 'first');
   await expect(page.getByRole('dialog', { name: 'First' })).toBeFocused();
   await expect(
     win(page, 'first').getByRole('heading', { level: 3 }),
@@ -148,7 +148,7 @@ for (const [width, height] of [
       .evaluateAll((all) => all.map((x) => x.getAttribute('data-opens') ?? ''));
     expect(ids).toHaveLength(12);
     // An icon that is off the screen can be scrolled to, and then pressed.
-    await icon(page, ids[11]).click({ timeout: 3000 });
+    await openIcon(page, ids[11]);
     await page.keyboard.press('Escape');
     for (const id of ids.slice(0, 7)) await icon(page, id).press('Enter');
 
@@ -218,7 +218,7 @@ test('a finger gets a close button of 44 pixels', async ({
 }) => {
   test.skip(!hasTouch, 'only where there are fingers');
   await page.setViewportSize({ width: 844, height: 390 });
-  await icon(page, 'first').click();
+  await icon(page, 'first').tap();
   const box = await win(page, 'first').locator('.window-close').boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(44);
   expect(box?.width).toBeGreaterThanOrEqual(44);

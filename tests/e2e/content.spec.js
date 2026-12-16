@@ -19,7 +19,7 @@ async function show(page, id) {
     !config.windows.some((entry) => entry.id === id),
     `no ${id} window`,
   );
-  await page.locator(`[data-opens="${id}"]`).click();
+  await page.locator(`[data-opens="${id}"]`).press('Enter');
   const body = page.locator(`[data-window="${id}"] .window-body`);
   await expect(body.locator('> *').first()).toBeVisible();
   // Nothing in it is wider than the window.

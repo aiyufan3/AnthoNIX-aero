@@ -1,4 +1,4 @@
-import { arrive, expect, test } from './problems.js';
+import { arrive, expect, openIcon, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
 /** @param {Page} page @param {string} id */
@@ -47,7 +47,7 @@ test('a window that was put away keeps what was in it', async ({ page }) => {
     .locator('h3')
     .evaluate((x) => (x.textContent = 'Changed'));
   await task(page, 'first').click();
-  await page.locator('[data-opens="first"]').click();
+  await openIcon(page, 'first');
   await expect(win(page, 'first').locator('h3')).toHaveText('Changed');
 });
 

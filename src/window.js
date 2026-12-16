@@ -4,7 +4,7 @@ import { createFrame } from './frame.js';
 
 /**
  * @param {import('./types.js').WindowEntry} entry
- * @param {import('./types.js').WindowContext} context
+ * @param {Omit<import('./types.js').WindowContext, 'close'>} context What every window gets; this one adds `close`.
  * @param {object} options
  * @param {HTMLElement} options.desktop
  * @param {number} options.slot
@@ -90,7 +90,7 @@ export function createWindow(
       /** @type {import('./types.js').WindowModule} */
       const module = await import(`../windows/${entry.id}.js`);
       if (closed) return;
-      cleanUp = await module.render(body, context);
+      cleanUp = await module.render(body, { ...context, close: onClose });
       if (closed) finish();
     } catch (error) {
       console.error(error);

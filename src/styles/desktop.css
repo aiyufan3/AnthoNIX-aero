@@ -97,7 +97,26 @@ button {
   background: linear-gradient(rgb(255 255 255 / 34%), rgb(255 255 255 / 14%));
 }
 
+/* Selected: a pale blue glass over the icon, a little brighter under the pointer. */
+.icon[aria-selected='true'] {
+  border-color: rgb(160 212 255 / 90%);
+  background: linear-gradient(rgb(185 225 255 / 55%), rgb(120 185 250 / 38%));
+}
+
+.icon[aria-selected='true']:hover {
+  background: linear-gradient(rgb(200 235 255 / 65%), rgb(135 198 252 / 46%));
+}
+
+/* The box a drag on the empty desktop draws. */
+.marquee {
+  position: fixed;
+  border: 1px solid color-mix(in srgb, var(--tint) 70%, #002a55);
+  background: color-mix(in srgb, var(--tint) 30%, transparent);
+  pointer-events: none;
+}
+
 button:focus-visible,
+.icon:focus-visible,
 .window-body :focus-visible {
   outline: 2px solid #fff;
   outline-offset: 1px;
@@ -196,5 +215,13 @@ button:focus-visible,
   .icon,
   .icon-tile {
     border-color: CanvasText;
+  }
+
+  .icon[aria-selected='true'] {
+    outline: 2px solid Highlight;
+  }
+
+  .marquee {
+    border-color: Highlight;
   }
 }

@@ -1,0 +1,73 @@
+// The command line: it opens windows, reads the content as text, and keeps what was typed.
+import config from '../../aero.config.js';
+import person from '../../content/person.js';
+import projects from '../../content/projects.js';
+import { arrive, expect, test } from './problems.js';
+
+/** @typedef {import('@playwright/test').Page} Page */
+
+/** @param {Page} page @param {string} line */
+async function type(page, line) {
+  await page.getByRole('textbox', { name: 'Command' }).fill(line);
+  await page.keyboard.press('Enter');
+}
+
+test.beforeEach(async ({ page }, info) => {
+  test.skip(
+    !config.windows.some(({ id }) => id === 'shell'),
+    'no shell window',
+  );
+  await arrive(page, info.config.metadata.own);
+  await page.locator('[data-opens="shell"]').press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Command' })).toBeFocused();
+});
+
+test('it lists the windows, opens one by name, and reads the content as text', async ({
+  page,
+}) => {
+  const log = page.getByRole('log', { name: 'Output' });
+  await type(page, 'help');
+  for (const word of ['dir', 'start', 'type', 'exit'])
+    await expect(log).toContainText(word);
+  await type(page, 'dir');
+  for (const { id } of config.windows) await expect(log).toContainText(id);
+  await type(page, 'type about');
+  await expect(log).toContainText(person.name);
+  await expect(log).toContainText(person.about[0]);
+  await type(page, 'type projects');
+  for (const { title } of projects) await expect(log).toContainText(title);
+  await type(page, 'date');
+  await expect(log).toContainText(`${new Date().getFullYear()}`);
+  await type(page, 'frobnicate');
+  await expect(log).toContainText("'frobnicate' is not a command here");
+  await type(page, 'start Projects');
+  await expect(page.locator('[data-window="projects"]')).toBeVisible();
+});
+
+test('Up brings back what was typed, cls clears, Escape clears the line and then closes, exit closes', async ({
+  page,
+}) => {
+  const input = page.getByRole('textbox', { name: 'Command' });
+  const log = page.getByRole('log', { name: 'Output' });
+  await type(page, 'echo one');
+  await type(page, 'echo two');
+  await page.keyboard.press('ArrowUp');
+  await expect(input).toHaveValue('echo two');
+  await page.keyboard.press('ArrowUp');
+  await expect(input).toHaveValue('echo one');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(input).toHaveValue('');
+  await type(page, 'cls');
+  await expect(log.locator('p')).toHaveCount(0);
+  await input.fill('half a line');
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveValue('');
+  await expect(page.locator('[data-window="shell"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-window="shell"]')).toHaveCount(0);
+
+  await page.locator('[data-opens="shell"]').press('Enter');
+  await type(page, 'exit');
+  await expect(page.locator('[data-window="shell"]')).toHaveCount(0);
+});

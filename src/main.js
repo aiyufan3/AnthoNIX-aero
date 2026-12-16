@@ -1,11 +1,11 @@
 // The desktop: an icon for every window in the configuration, the windows that are open, and the taskbar.
 import { close, freeSlot, front, hide, show } from './desk.js';
+import { createDesktopIcons } from './desktop-icons.js';
 import { el } from './dom.js';
 import { phone } from './frame.js';
 import { createStartMenu } from './start-menu.js';
 import { startup } from './startup.js';
 import { createTaskbar } from './taskbar.js';
-import { tile } from './tile.js';
 import { createWindow } from './window.js';
 
 /** @type {import('./types.js').Config} */
@@ -98,25 +98,7 @@ function closeWindow(id) {
   handOn(desktop.querySelector(`[data-opens="${id}"]`));
 }
 
-/** @param {import('./types.js').WindowEntry} entry */
-function icon(entry) {
-  const button = el(
-    'button',
-    { class: 'icon', type: 'button', 'data-opens': entry.id },
-    tile(entry.icon),
-    el('span', { class: 'icon-label' }, entry.title),
-  );
-  button.addEventListener('click', () => openWindow(entry.id));
-  return el('li', {}, button);
-}
-
-desktop.append(
-  el(
-    'nav',
-    { 'aria-label': 'Desktop' },
-    el('ul', { class: 'icons' }, ...config.windows.map(icon)),
-  ),
-);
+desktop.append(createDesktopIcons(config.windows, openWindow).node);
 // Read out with a window when it gets the focus.
 const keys = el('p', { id: 'window-keys' });
 keys.hidden = true;
@@ -129,6 +111,7 @@ explainKeys();
 phone.addEventListener('change', explainKeys);
 document.body.append(
   createStartMenu(config, taskbar.start, openWindow),
+  taskbar.flyout,
   taskbar.node,
   keys,
 );
