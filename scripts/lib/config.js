@@ -11,6 +11,7 @@ const FIELDS = [
   'tint',
   'logo',
   'wallpaper',
+  'sound',
   'windows',
 ];
 const WINDOW_FIELDS = ['id', 'title', 'icon'];
@@ -59,7 +60,9 @@ export async function configProblems(config, root) {
     problems.push('tint: must be a colour such as "#3aa0e8"');
   for (const field of ['logo', 'wallpaper'])
     if (field in config)
-      problems.push(...pictureProblems(field, config[field], root));
+      problems.push(...fileProblems(field, config[field], root, PICTURE));
+  if ('sound' in config && config.sound !== null)
+    problems.push(...fileProblems('sound', config.sound, root, SOUND));
 
   if ('windows' in config) {
     if (!Array.isArray(config.windows) || config.windows.length === 0)
@@ -69,10 +72,23 @@ export async function configProblems(config, root) {
   return problems;
 }
 
-/** @param {string} field @param {unknown} value @param {string} root */
-function pictureProblems(field, value, root) {
-  if (!fits(value, /\.(svg|png|webp|jpe?g|avif)$/i))
-    return [`${field}: must be the path of a picture`];
+const PICTURE = {
+  kinds: /\.(svg|png|webp|jpe?g|avif)$/i,
+  wrong: 'must be the path of a picture',
+};
+const SOUND = {
+  kinds: /\.(mp3|m4a|ogg|opus|wav)$/i,
+  wrong: 'must be the path of a sound, or null for none',
+};
+
+/**
+ * @param {string} field
+ * @param {unknown} value
+ * @param {string} root
+ * @param {{ kinds: RegExp, wrong: string }} kind
+ */
+function fileProblems(field, value, root, { kinds, wrong }) {
+  if (!fits(value, kinds)) return [`${field}: ${wrong}`];
   if (isAbsolute(value) || normalize(value).startsWith('..'))
     return [`${field}: must be a path inside the project`];
   // Anything else would need care in an address, and "#" or "%" would break it.

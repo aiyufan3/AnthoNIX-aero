@@ -3,8 +3,8 @@
 A Frutiger Aero desktop for the web: glass windows over a bright sea, in plain
 JavaScript and CSS with no runtime dependencies.
 
-Under construction. The desktop, its windows, the taskbar and the Start menu
-work; a startup screen, more windows and an assistant come next.
+Under construction. The startup screen, the desktop, its windows, the taskbar
+and the Start menu work; more windows and an assistant come next.
 
 ## Run it
 
@@ -30,11 +30,15 @@ Then open the address it prints.
 
 ## Make it yours
 
-Change `aero.config.js`: the name, the texts, the tint, the pictures and the
-list of windows are all there. A new window is one more entry in that list and
+Change `aero.config.js`: the name, the texts, the tint, the pictures, the
+startup sound and the list of windows are all there. A new window is one more entry in that list and
 one file in `windows/`.
 
 `npm run build` checks the file and names the field when something is wrong.
+
+The startup screen plays its sound after a press, since a browser plays nothing
+before one. Set `sound` to `null` and it runs at once, without a sound and
+without waiting.
 
 A picture or sound for a window goes into `windows/` as well. It needs a line in
 `media.json` that says where it comes from and under which terms, and so do a
@@ -48,6 +52,7 @@ stops keys, addresses and other things that should not be public.
 | `src/`           | The desktop itself                                      |
 | `windows/`       | One file for each window                                |
 | `brand/`         | The default logo and wallpaper, with terms of their own |
+| `sounds/`        | The startup sound, made from sine waves and noise       |
 | `scripts/steps/` | The build: small numbered steps, run in order           |
 
 To work on the code, run `npm install`, then `npm run check` and

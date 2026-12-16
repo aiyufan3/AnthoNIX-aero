@@ -8,7 +8,7 @@ const dist = new URL('../dist/', import.meta.url).pathname;
 const files = (
   await readdir(decodeURIComponent(dist), { recursive: true })
 ).filter((name) =>
-  /^(src|windows)\/.*\.(js|css)$|^index\.html$/.test(
+  /^(src|windows)\/.*\.(js|css)$|^(index\.html|theme\.css)$/.test(
     name.replaceAll('\\', '/'),
   ),
 );

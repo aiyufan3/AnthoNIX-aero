@@ -3,6 +3,7 @@ import { close, freeSlot, front, hide, show } from './desk.js';
 import { el } from './dom.js';
 import { phone } from './frame.js';
 import { createStartMenu } from './start-menu.js';
+import { startup } from './startup.js';
 import { createTaskbar } from './taskbar.js';
 import { tile } from './tile.js';
 import { createWindow } from './window.js';
@@ -109,11 +110,6 @@ function icon(entry) {
   return el('li', {}, button);
 }
 
-document.documentElement.style.setProperty('--tint', config.tint);
-document.documentElement.style.setProperty(
-  '--wallpaper',
-  `url("${new URL(config.wallpaper, document.baseURI).href}")`,
-);
 desktop.append(
   el(
     'nav',
@@ -147,3 +143,13 @@ document.addEventListener('keydown', (event) => {
   const id = front(desk);
   if (id && !event.defaultPrevented) closeWindow(id);
 });
+
+const layer = document.getElementById('startup');
+// The keyboard goes on from the first icon; after a mouse or a finger nothing needs the focus, or its ring.
+if (layer)
+  void startup(layer, config).then((byKeys) => {
+    if (byKeys)
+      /** @type {HTMLElement | null} */ (desktop.querySelector('.icon'))?.focus(
+        { preventScroll: true },
+      );
+  });

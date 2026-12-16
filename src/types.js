@@ -17,6 +17,7 @@
  * @property {string} tint
  * @property {string} logo
  * @property {string} wallpaper
+ * @property {string | null} sound Played as the startup screen begins; null for none.
  * @property {WindowEntry[]} windows
  */
 

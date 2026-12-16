@@ -1,6 +1,6 @@
 // Copies what the page loads and nothing else: the desktop's code, the configured windows with the files they
-// import, the pictures and sounds in windows/, the logo and the wallpaper, and the terms that go with them. A
-// window that is not in the configuration stays home.
+// import, the pictures and sounds in windows/, the logo, the wallpaper and the startup sound, and the terms that
+// go with them. A window that is not in the configuration stays home.
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readdir, readFile } from 'node:fs/promises';
 import { dirname, join, posix, relative, sep } from 'node:path';
@@ -49,9 +49,9 @@ export async function run({ root, out, config }) {
       `Say in media.json where these come from:\n${unknown.map((x) => `  ${x.where}`).join('\n')}`,
     );
 
-  const pictures = [config.logo, config.wallpaper].map((x) =>
-    posix.normalize(x),
-  );
+  const pictures = [config.logo, config.wallpaper, config.sound]
+    .filter((x) => x !== null)
+    .map((x) => posix.normalize(x));
   const terms = [...new Set(pictures.map((x) => posix.dirname(x)))]
     .map((folder) => posix.join(folder, 'LICENSE.md'))
     .filter((path) => existsSync(join(root, path)));
