@@ -18,6 +18,8 @@ import config from '../../aero.config.js';
 const root = resolve(import.meta.dirname, '../..');
 const folder = mkdtempSync(join(tmpdir(), 'aero-'));
 after(() => rmSync(folder, { recursive: true, force: true }));
+// Its files are modules, as they are in a project.
+writeFileSync(join(folder, 'package.json'), '{"type":"module"}');
 const out = join(folder, 'site');
 
 /** @param {object} change @param {string} [to] */
