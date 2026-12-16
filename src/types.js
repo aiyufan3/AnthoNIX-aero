@@ -34,7 +34,7 @@
  * @property {boolean} fictional True for a made-up person; the windows then say so.
  * @property {string} name
  * @property {string} role
- * @property {string} place
+ * @property {string} [place] Where they are, if they want to say.
  * @property {string[]} about Paragraphs.
  * @property {Link[]} links
  */

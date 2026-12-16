@@ -21,7 +21,11 @@ export function render(host) {
         'div',
         {},
         el('h3', {}, person.name),
-        el('p', { class: 'meta' }, `${person.role}, ${person.place}`),
+        el(
+          'p',
+          { class: 'meta' },
+          person.place ? `${person.role} · ${person.place}` : person.role,
+        ),
       ),
     ),
     ...person.about.map((text) => el('p', {}, text)),

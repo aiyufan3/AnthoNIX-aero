@@ -8,7 +8,7 @@ export default [
     title: 'Two seconds in the rain',
     text: [
       'On the ferry, nobody stood in front of the timetable board. They glanced at it on the way past, under a hood, holding a bag.',
-      'So the board learned to say one thing a line, and the most urgent thing first. I still test every screen that way: two seconds, one hand, bad light.',
+      'So the board learned to say one thing per line, and the most urgent thing first. I still test every screen that way: two seconds, one hand, bad light.',
     ],
   },
   {
@@ -24,7 +24,7 @@ export default [
     title: 'Sounds that stay quiet',
     text: [
       'A good interface sound is over before you notice it. Most of the Fog Signal sounds are shorter than a tenth of a second.',
-      'The longest is the startup bell, and even that has faded before you find the first button.',
+      'The longest is a ferry horn, and even that is gone in under a second.',
     ],
   },
 ];

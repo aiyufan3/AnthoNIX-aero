@@ -70,7 +70,7 @@ export function render(host, { config, open, close }) {
     about: () =>
       say(
         `${person.name}${person.fictional ? ' (made up)' : ''}`,
-        `${person.role}, ${person.place}`,
+        person.place ? `${person.role} · ${person.place}` : person.role,
         '',
         ...person.about.flatMap((text) => [text, '']),
         ...person.links.map(({ label, href }) => `${label}: ${href}`),

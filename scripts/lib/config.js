@@ -1,5 +1,5 @@
 // Checks a configuration and says what is wrong with it, field by field, before anything is built.
-import { isAbsolute, join, normalize } from 'node:path';
+import { isAbsolute, join, normalize, sep } from 'node:path';
 import { ICONS } from '../../src/icons.js';
 import { isFile, load } from './load.js';
 
@@ -111,6 +111,8 @@ async function windowProblems(windows, root) {
   /** @type {string[]} */
   const problems = [];
   const seen = new Set();
+  /** @type {Set<string>} */
+  const said = new Set();
   for (const [index, entry] of windows.entries()) {
     const at = `windows[${index}]`;
     if (!isRecord(entry)) {
@@ -132,29 +134,73 @@ async function windowProblems(windows, root) {
     }
     if (seen.has(id)) problems.push(`${at}.id: "${id}" is used twice`);
     seen.add(id);
-    problems.push(...(await moduleProblems(at, id, root)));
+    problems.push(...(await moduleProblems(at, id, root, said)));
   }
   return problems;
 }
 
-/** @param {string} at @param {string} id @param {string} root */
-async function moduleProblems(at, id, root) {
+/** Names a window may only use inside render, because only a page has them. */
+const PAGE =
+  /\b(?:document|window|navigator|location|localStorage|sessionStorage|matchMedia|getComputedStyle|requestAnimationFrame) is not defined/;
+
+/**
+ * @param {string} at
+ * @param {string} id
+ * @param {string} root
+ * @param {Set<string>} said A broken file that several windows import is named once.
+ */
+async function moduleProblems(at, id, root, said) {
   const path = `windows/${id}.js`;
   if (!isFile(root, path)) return [`${at}.id: there is no file "${path}"`];
+  let module;
   try {
-    const module = await load(join(root, path));
-    if (typeof module.render !== 'function')
-      return [`${at}.id: ${path} must export a function called render`];
-    // A window may check the content it shows; its lines say which file and field are wrong.
-    if (typeof module.problems !== 'function') return [];
-    const found = module.problems();
-    return Array.isArray(found)
-      ? found.map(String)
-      : [`${at}.id: ${path} problems() must return a list`];
+    module = await load(join(root, path));
   } catch (error) {
+    const reason = (error instanceof Error ? error.message : String(error))
+      .split(`${root}${sep}`)
+      .join('');
+    const other = /, in ([^,]+\.js)(?=, in line \d+$|$)/.exec(reason)?.[1];
+    if (other && other.split(sep).join('/') !== path) {
+      const line = `${other.split(sep).join('/')}: ${reason.replace(`, in ${other}`, '')}`;
+      if (said.has(line)) return [];
+      said.add(line);
+      return [line];
+    }
     return [
-      `${at}.id: ${path} does not load (${error instanceof Error ? error.message : error}); ` +
-        'anything that uses the page belongs inside render',
+      `${at}.id: ${path} does not load (${reason})` +
+        (PAGE.test(reason)
+          ? '; anything that uses the page belongs inside render'
+          : ''),
     ];
   }
+  return typeof module.render === 'function'
+    ? []
+    : [`${at}.id: ${path} must export a function called render`];
+}
+
+/**
+ * What the windows say is wrong with the content they show, each line once. Each line names its file. Run it on a
+ * configuration that has no problems of its own.
+ * @param {import('../../src/types.js').Config} config
+ * @param {string} root
+ */
+export async function contentProblems(config, root) {
+  /** @type {Set<string>} */
+  const found = new Set();
+  for (const { id } of config.windows) {
+    const path = `windows/${id}.js`;
+    const module = await load(join(root, path));
+    if (typeof module.problems !== 'function') continue;
+    try {
+      const lines = module.problems();
+      if (Array.isArray(lines))
+        for (const line of lines) found.add(String(line));
+      else found.add(`${path}: problems() must return a list`);
+    } catch (error) {
+      found.add(
+        `${path}: checking its content failed: ${error instanceof Error ? error.message : error}`,
+      );
+    }
+  }
+  return [...found];
 }
