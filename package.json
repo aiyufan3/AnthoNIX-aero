@@ -19,7 +19,8 @@
     "types": "tsc",
     "test": "node --test \"tests/unit/*.test.js\"",
     "check": "npm run types && npm run lint && npm test && npm run build && npm run budget && npm run scan -- --history --dir dist",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "icons": "node scripts/icons.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

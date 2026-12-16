@@ -19,7 +19,8 @@
     <meta property="og:title" content="{{title}}" />
     <meta property="og:description" content="{{description}}" />
     <meta name="twitter:card" content="summary" />
-    <link rel="icon" href="{{logo}}" />
+    {{icons}}
+    <link rel="icon" href="{{logo}}" type="{{logoType}}" />
     <link rel="stylesheet" href="src/styles/desktop.css" />
     <link rel="stylesheet" href="src/styles/window.css" />
     <link rel="stylesheet" href="src/styles/taskbar.css" />
@@ -39,7 +40,9 @@
       tabindex="-1"
     >
       <div class="startup-card">
-        <span class="startup-orb"><img src="{{logo}}" alt="" /></span>
+        <span class="startup-logo"
+          ><img src="{{logo}}" alt="" /><span class="startup-glint"></span
+        ></span>
         <p id="startup-name" class="startup-name">{{name}}</p>
         {{enter}}
         <noscript

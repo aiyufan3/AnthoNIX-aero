@@ -40,6 +40,13 @@ The startup screen plays its sound after a press, since a browser plays nothing
 before one. Set `sound` to `null` and it runs at once, without a sound and
 without waiting.
 
+The logo is also the page's icon. A browser that shows no SVG icon in its tabs,
+and a phone's home screen, need small pictures made from it: after changing the
+logo, run `npm install` and `npx playwright install chromium` once, and then
+`npm run icons`.
+Until you do, the build leaves out the old ones and the page shows the logo
+alone.
+
 A picture or sound for a window goes into `windows/` as well. It needs a line in
 `media.json` that says where it comes from and under which terms, and so do a
 logo and a wallpaper of your own. The leak scan asks for that line, and also
@@ -47,13 +54,13 @@ stops keys, addresses and other things that should not be public.
 
 ## How it is put together
 
-| Folder           | What is in it                                           |
-| ---------------- | ------------------------------------------------------- |
-| `src/`           | The desktop itself                                      |
-| `windows/`       | One file for each window                                |
-| `brand/`         | The default logo and wallpaper, with terms of their own |
-| `sounds/`        | The startup sound, made from sine waves and noise       |
-| `scripts/steps/` | The build: small numbered steps, run in order           |
+| Folder           | What is in it                                                          |
+| ---------------- | ---------------------------------------------------------------------- |
+| `src/`           | The desktop itself                                                     |
+| `windows/`       | One file for each window                                               |
+| `brand/`         | The default logo, its icons and the wallpaper, with terms of their own |
+| `sounds/`        | The startup sound, made from sine waves and noise                      |
+| `scripts/steps/` | The build: small numbered steps, run in order                          |
 
 To work on the code, run `npm install`, then `npm run check` and
 `npx playwright install chromium webkit` with `npm run e2e`.

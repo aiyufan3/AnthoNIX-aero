@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
+import { fingerprint } from '../../scripts/lib/icons.js';
 import config from '../site/aero.config.js';
 import { makeProject } from '../site/make.js';
 
@@ -110,16 +111,57 @@ test('the startup sound, and the Enter button that plays it, come only when ther
   rmSync(join(root, 'pictures/hello.mp3'));
 });
 
-test('the tint and the wallpaper are in a style sheet of the site, there from the first picture', () => {
+test('the tint, the wallpaper and the shape of the logo are in a style sheet of the site, there from the first picture', () => {
   assert.equal(build({ tint: '#123abc' }).status, 0);
-  assert.equal(
-    readFileSync(join(out, 'theme.css'), 'utf8'),
-    ':root {\n  --tint: #123abc;\n}\n\nbody {\n  background-image: url("pictures/wallpaper.svg");\n}\n',
+  const theme = readFileSync(join(out, 'theme.css'), 'utf8');
+  assert.match(theme, /^:root \{\n {2}--tint: #123abc;\n\}/);
+  assert.match(
+    theme,
+    /body \{\n {2}background-image: url\("pictures\/wallpaper.svg"\);\n\}/,
+  );
+  assert.match(
+    theme,
+    /\.startup-glint \{\n {2}-webkit-mask: url\("pictures\/logo.svg"\) center \/ contain no-repeat;\n {2}mask: url\("pictures\/logo.svg"\) center \/ contain no-repeat;\n\}/,
   );
   assert.match(
     readFileSync(join(out, 'index.html'), 'utf8'),
     /<link rel="stylesheet" href="theme.css" \/>/,
   );
+});
+
+test('the icons made from the logo go with the site, and none made from another', () => {
+  const page = () => readFileSync(join(out, 'index.html'), 'utf8');
+  const pictures = join(root, 'pictures');
+  const logo = readFileSync(join(pictures, 'logo.svg'));
+  writeFileSync(join(pictures, 'favicon.ico'), 'ico');
+  writeFileSync(join(pictures, 'apple-touch-icon.png'), 'png');
+  writeFileSync(
+    join(pictures, 'icons.json'),
+    JSON.stringify({ logo: 'logo.svg', sha256: fingerprint(logo) }),
+  );
+  try {
+    const made = build({});
+    assert.equal(made.status, 0, made.stderr);
+    assert.doesNotMatch(made.stderr, /favicon/);
+    assert.ok(existsSync(join(out, 'pictures/favicon.ico')));
+    assert.ok(existsSync(join(out, 'pictures/apple-touch-icon.png')));
+    assert.match(
+      page(),
+      /<link rel="icon" href="pictures\/favicon.ico" sizes="32x32" \/>\s*<link rel="apple-touch-icon" href="pictures\/apple-touch-icon.png" \/>\s*<link rel="icon" href="pictures\/logo.svg" type="image\/svg\+xml" \/>/,
+    );
+
+    writeFileSync(join(pictures, 'logo.svg'), `${logo}<!-- changed -->`);
+    const stale = build({});
+    assert.equal(stale.status, 0, stale.stderr);
+    assert.match(stale.stderr, /npm run icons/);
+    assert.ok(!existsSync(join(out, 'pictures/favicon.ico')));
+    assert.doesNotMatch(page(), /favicon|apple-touch-icon/);
+    assert.match(page(), /<link rel="icon" href="pictures\/logo.svg"/);
+  } finally {
+    writeFileSync(join(pictures, 'logo.svg'), logo);
+    for (const name of ['favicon.ico', 'apple-touch-icon.png', 'icons.json'])
+      rmSync(join(pictures, name));
+  }
 });
 
 test('every blur has the name older Safari knows it by', () => {
