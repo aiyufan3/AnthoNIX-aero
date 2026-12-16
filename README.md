@@ -8,7 +8,7 @@ rest come next.
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 22 or later and nothing else.
+You need [Node.js](https://nodejs.org) 22.15 or later and nothing else.
 
 ```bash
 git clone https://github.com/aiyufan3/Anthonix-aero.git
@@ -26,9 +26,10 @@ one file in `windows/`.
 
 `npm run build` checks the file and names the field when something is wrong.
 
-A picture or sound of your own needs a line in `media.json` that says where it
-comes from and under which terms. The leak scan asks for it, and also stops keys,
-addresses and other things that should not be public.
+A picture or sound for a window goes into `windows/` as well. It needs a line in
+`media.json` that says where it comes from and under which terms, and so do a
+logo and a wallpaper of your own. The leak scan asks for that line, and also
+stops keys, addresses and other things that should not be public.
 
 ## How it is put together
 

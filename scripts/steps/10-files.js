@@ -1,67 +1,83 @@
-// Copies what the page loads and nothing else: the code that the page and the configured windows reach through
-// their imports, the styles, the two pictures, and the terms that go with them. A window that is not in the
-// configuration stays home.
+// Copies what the page loads and nothing else: the desktop's code, the configured windows with the files they
+// import, the pictures and sounds in windows/, the logo and the wallpaper, and the terms that go with them. A
+// window that is not in the configuration stays home.
 import { existsSync } from 'node:fs';
-import { cp, mkdir, readFile } from 'node:fs/promises';
-import { dirname, join, posix } from 'node:path';
-import { isFile } from '../lib/load.js';
+import { cp, mkdir, readdir, readFile } from 'node:fs/promises';
+import { dirname, join, posix, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isMedia, unregisteredMedia } from '../lib/leaks.js';
+import { importsOf, isFile } from '../lib/load.js';
 
-/** The modules a file names. A type in a comment, as in {import('./x.js')}, is not one of them.
- * @param {string} code
- */
-export function importsOf(code) {
-  const found = [
-    ...code.matchAll(
-      /^[ \t]*(?:import|export)\b[^;'"`()]*?\bfrom\s*['"]([^'"]+)['"]/gm,
-    ),
-    ...code.matchAll(/^[ \t]*import\s*['"]([^'"]+)['"]/gm),
-    ...code.matchAll(/(?<![{\w.])import\(\s*['"]([^'"]+)['"]/g),
-  ];
-  return [...new Set(found.map((match) => match[1]))];
-}
+const NOT_LOADED = ['src/page.html', 'src/types.js'];
 
-/** Every file that the first ones reach.
+/** A window and every file it needs. The check of the configuration has loaded it already.
  * @param {string} root
- * @param {string[]} first
+ * @param {string} path
  */
-export async function reach(root, first) {
-  const files = new Set(first);
-  for (const file of files) {
-    for (const name of importsOf(await readFile(join(root, file), 'utf8'))) {
-      const path = posix.normalize(posix.join(posix.dirname(file), name));
-      if (!/^\.\.?\//.test(name) || path.startsWith('..'))
-        throw new Error(
-          `${file} imports "${name}"; a browser can only load files of this project, by a path such as "./name.js"`,
-        );
-      if (!isFile(root, path))
-        throw new Error(`${file} imports "${name}", and there is no such file`);
-      files.add(path);
-    }
+function withImports(root, path) {
+  const files = [path];
+  for (const { from, name, url } of importsOf(join(root, path))) {
+    const who = relative(root, fileURLToPath(from));
+    const file = url.startsWith('file:')
+      ? relative(root, fileURLToPath(url)).split(sep).join('/')
+      : '..';
+    if (file.startsWith('..') || !file.endsWith('.js') || !isFile(root, file))
+      throw new Error(
+        `${who} imports "${name}"; a window can only import .js files of this project, by a path such as "./name.js"`,
+      );
+    files.push(file);
   }
-  return [...files];
+  return files;
 }
 
 /** @param {import('../build.js').Build} build */
 export async function run({ root, out, config }) {
-  const code = await reach(root, [
-    'src/main.js',
-    ...config.windows.map(({ id }) => `windows/${id}.js`),
-  ]);
+  const code = new Set(
+    config.windows.flatMap(({ id }) => withImports(root, `windows/${id}.js`)),
+  );
+
+  const media = (await readdir(join(root, 'windows'), { recursive: true }))
+    .map((name) => `windows/${name.split(sep).join('/')}`)
+    .filter((path) => isMedia(path));
+  const register = join(root, 'media.json');
+  const unknown = unregisteredMedia(
+    media,
+    existsSync(register) ? JSON.parse(await readFile(register, 'utf8')) : {},
+  );
+  if (unknown.length)
+    throw new Error(
+      `Say in media.json where these come from:\n${unknown.map((x) => `  ${x.where}`).join('\n')}`,
+    );
+
   const pictures = [config.logo, config.wallpaper].map((x) =>
     posix.normalize(x),
   );
   const terms = [...new Set(pictures.map((x) => posix.dirname(x)))]
     .map((folder) => posix.join(folder, 'LICENSE.md'))
     .filter((path) => existsSync(join(root, path)));
-  for (const path of [
+  const all = new Set([
+    'src',
     ...code,
-    'src/styles',
-    'LICENSE',
+    ...media,
     ...pictures,
     ...terms,
-  ]) {
+    'LICENSE',
+  ]);
+  for (const path of all) {
     await mkdir(dirname(join(out, path)), { recursive: true });
-    await cp(join(root, path), join(out, path), { recursive: true });
+    await cp(join(root, path), join(out, path), {
+      recursive: true,
+      filter: (from) => !NOT_LOADED.some((name) => from === join(root, name)),
+    });
   }
-  return `${code.length} modules, styles, pictures, licences`;
+
+  // Only imports at the top of a file are known before it runs.
+  for (const path of code)
+    if (
+      /(?<!\{\s*)\bimport\s*\(/.test(await readFile(join(root, path), 'utf8'))
+    )
+      console.warn(
+        `Note: ${path} seems to use import(). A file that only import() asks for is not copied.`,
+      );
+  return `${config.windows.length} windows, ${media.length + pictures.length} pictures and sounds, licences`;
 }

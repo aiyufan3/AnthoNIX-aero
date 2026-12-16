@@ -37,9 +37,13 @@ const words = values.words ? listIn(values.words) : [];
 if (values.words && words.length === 0)
   throw new Error('The word list is empty');
 const allowFile = join(root, 'scan-allow.txt');
+/** The commit in front says only where a finding was seen last, so it does not count. @param {string} line */
+const withoutCommit = (line) => line.replace(/^[0-9a-f]{7} /, '');
 const allowed = new Set(
   existsSync(allowFile)
-    ? listIn(allowFile).filter((line) => !line.startsWith('#'))
+    ? listIn(allowFile)
+        .filter((line) => !line.startsWith('#'))
+        .map(withoutCommit)
     : [],
 );
 
@@ -76,13 +80,42 @@ function checkName(path) {
     hidden.set(path, `[hidden name ${hidden.size + 1}]`);
   add(found.map(({ rule }) => ({ where: path, rule: `${rule}, in the name` })));
 }
-/** @param {import('./lib/leaks.js').Finding[]} findings @param {string} [before] */
-function add(findings, before = '') {
+/**
+ * @param {import('./lib/leaks.js').Finding[]} findings
+ * @param {string} [before]
+ * @param {(rule: string, line: number) => boolean} [skip]
+ */
+function add(findings, before = '', skip = () => false) {
   for (const { where, rule } of findings) {
     const [, path, line = ''] = /^(.*?)(:\d+)?$/s.exec(where) ?? ['', where];
+    if (skip(rule, Number(line.slice(1)))) continue;
     const text = `${before}${hidden.get(path) ?? path}${line}  ${rule}`;
-    if (rule.startsWith('private word') || !allowed.has(text))
+    if (rule.startsWith('private word') || !allowed.has(withoutCommit(text)))
       report.push(text);
+  }
+}
+
+/** The contents of many versions of files, from one run of git. Each comes as "id type size", the bytes, a line end.
+ * @template T
+ * @param {Map<string, T>} versions
+ * @returns {Generator<[T, Buffer]>}
+ */
+function* contents(versions) {
+  const ids = [...versions.keys()];
+  for (let first = 0; first < ids.length; first += 500) {
+    const some = ids.slice(first, first + 500);
+    const all = execFileSync('git', ['-C', root, 'cat-file', '--batch'], {
+      input: some.join('\n'),
+      maxBuffer: 2 ** 31 - 1,
+    });
+    let at = 0;
+    for (const id of some) {
+      const start = all.indexOf(10, at) + 1;
+      const end =
+        start + Number(all.toString('utf8', at, start - 1).split(' ')[2]);
+      yield [/** @type {T} */ (versions.get(id)), all.subarray(start, end)];
+      at = end + 1;
+    }
   }
 }
 
@@ -126,11 +159,15 @@ if (values.history) {
   const paths = new Map();
   for (const id of commits) {
     const commit = id.slice(0, 7);
-    // People who signed a commit off chose to put their address there.
-    const message = git(['log', '-1', '--format=%an%n%cn%n%B', id])
-      .toString()
-      .replace(/^([A-Z][a-z]+(?:-[a-z]+)*-by: .*?)<[^<>]*>\s*$/gm, '$1');
-    add(findLeaks('message', message, words), `${commit} `);
+    const message = git(['log', '-1', '--format=%an%n%cn%n%B', id]).toString();
+    add(
+      findLeaks('message', message, words),
+      `${commit} `,
+      (rule, at) =>
+        // People who signed a commit off chose to put their address there.
+        rule === 'email address' &&
+        /^[A-Z][a-z]+(?:-[a-z]+)*-by: /.test(message.split('\n')[at - 1]),
+    );
     for (const line of list(['ls-tree', '-r', '-z', id])) {
       const tab = line.indexOf('\t');
       const [, type, blob] = line.slice(0, tab).split(' ');
@@ -141,8 +178,7 @@ if (values.history) {
     }
   }
   for (const path of paths.keys()) checkName(path);
-  for (const [blob, { commit, path }] of versions) {
-    const content = git(['cat-file', 'blob', blob]);
+  for (const [{ commit, path }, content] of contents(versions)) {
     add(findLeaks(path, content, words), `${commit} `);
     // A picture that has left the project is accounted for by the register it was in.
     if (path === 'media.json') known = { ...register(content), ...known };

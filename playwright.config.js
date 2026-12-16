@@ -34,6 +34,7 @@ export default defineConfig({
       command: 'node tests/site/serve.js',
       url: TEST,
       reuseExistingServer: false,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 1000 },
     },
   ],
 });

@@ -9,8 +9,8 @@ export default {
   lang: 'en',
   listed: false,
   tint: '#f5f5dc',
-  logo: 'brand/logo.svg',
-  wallpaper: 'brand/wallpaper.svg',
+  logo: 'pictures/logo.svg',
+  wallpaper: 'pictures/wallpaper.svg',
   windows: [
     { id: 'first', title: 'First', icon: 'globe' },
     { id: 'second', title: 'Second', icon: 'brush' },

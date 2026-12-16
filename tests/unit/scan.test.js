@@ -22,7 +22,11 @@ const fakes = {
   'webhook address': join2('https://hooks.', 'slack.com/services/', 'T0/B0/x'),
   'AWS key': join2('AK', 'IA', 'ABCD1234'.repeat(2)),
   'private key': join2('-----BEGIN RSA ', 'PRIVATE KEY-----'),
-  'secret in quotes': join2('pass', 'word: "', 'hunter2!x', '"'),
+  password: join2('pass', 'word: "', 'hunter2!x', '"'),
+  secret: join2('aws_secret_', 'access_key = ', 'a1B2'.repeat(10)),
+  key: join2('ke', 'y: "', 'a1B2'.repeat(8), '"'),
+  'sign-in header': join2('Authorization: Bea', 'rer ', 'a1B2'.repeat(6)),
+  'secret in an address': join2('https://x.test/?to', 'ken=', 'a1B2'.repeat(6)),
   'secret in a setting': join2('PRIVATE_', 'KEY=0x', 'a1b2'.repeat(16)),
   'email address': join2('someone', '@', 'mail.test.io'),
   'phone number': join2('+1 415', '-555', '-0134'),
@@ -50,6 +54,12 @@ test('leaves ordinary text alone', () => {
     'token: ${{ secrets.SOME_LONG_NAME_FOR_A_TOKEN_2 }}',
     "const token = localStorage.getItem('t');",
     'const key = process.env.MY_SERVICE_KEY_2;',
+    "const storageKey = 'aero:windows';",
+    "{ key: 'window.close' }",
+    "{ keys: 'Ctrl+Shift+K' }",
+    "token: 'var(--tint)'",
+    'key: node-modules-linux-v20',
+    'const nextToken = tokens[index2];',
     'API_KEY=',
     'API_KEY=<paste yours here>',
     '.sk-loading-spinner-with-a-long-name-2 {',
@@ -63,7 +73,7 @@ test('leaves ordinary text alone', () => {
 });
 
 test('a harmless match does not excuse a secret on the same line', () => {
-  const line = `a: \${{ secrets.X }} ${fakes['secret in quotes']}`;
+  const line = `a: \${{ secrets.X }} ${fakes.password}`;
   assert.equal(findLeaks('a', line).length, 1);
 });
 
@@ -83,6 +93,26 @@ test('finds a private word however it is written, and never repeats it', () => {
     assert.doesNotMatch(JSON.stringify(found), /heron|noir/i);
   }
   assert.deepEqual(findLeaks('a', 'a blue car, a heron', words), []);
+});
+
+test('finds every kind of long key, wherever its hyphens are', () => {
+  const letters =
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  for (const start of ['ant-api03-', 'proj-', ''])
+    for (let i = 0; i < 500; i += 1) {
+      const key = Array.from(
+        { length: 60 },
+        () => letters[Math.floor(Math.random() * 64)],
+      );
+      const text = join2('s', 'k-', start, 'a1B', ...key);
+      assert.equal(findLeaks('a', text).length > 0, true, text.slice(3));
+    }
+});
+
+test('a long line of drawing data takes no time', () => {
+  const start = performance.now();
+  findLeaks('a', 'M13.5-20.3c7-9.1+14'.repeat(20000));
+  assert.ok(performance.now() - start < 2000);
 });
 
 test('a key is found in a file that is not text', () => {
@@ -219,6 +249,50 @@ test('people who signed a commit off, links and old mistakes in media.json do no
   git('commit', '-qm', 'third');
   const run = scan('--history');
   assert.equal(run.status, 0, run.stdout + run.stderr);
+});
+
+test('a private name of a file is found before and after the build', () => {
+  const words = join(repo, '.git/words.txt');
+  writeFileSync(words, 'blue heron\n');
+  mkdirSync(join(repo, 'dist'));
+  writeFileSync(join(repo, '.gitignore'), 'dist/\n');
+  writeFileSync(join(repo, 'dist/blue-heron.js'), '');
+  assert.equal(scan('--words', words).status, 0);
+  const built = scan('--words', words, '--dir', 'dist');
+  assert.match(built.stdout, /hidden name 1.*in the name/);
+  rmSync(join(repo, 'dist/blue-heron.js'));
+  writeFileSync(join(repo, 'blue heron.txt'), '');
+  const before = scan('--words', words);
+  assert.match(before.stdout, /hidden name 1.*in the name/);
+  assert.doesNotMatch(before.stdout + built.stdout, /heron/i);
+});
+
+test('an allowed finding stays allowed in the history', () => {
+  writeFileSync(join(repo, 'a.txt'), fakes['phone number']);
+  git('add', '.');
+  git('commit', '-qm', 'second');
+  const lines = scan('--history').stdout.split('\n').slice(1).filter(Boolean);
+  assert.equal(lines.length, 2);
+  writeFileSync(
+    join(repo, 'scan-allow.txt'),
+    `# a made-up number\n${lines[1]}\n`,
+  );
+  git('add', '.');
+  git('commit', '-qm', 'third');
+  assert.equal(scan('--history').status, 0);
+});
+
+test('a private word in the address of a helper is found', () => {
+  const words = join(repo, '.git/words.txt');
+  writeFileSync(words, 'blue-heron\n');
+  git(
+    'commit',
+    '-qm',
+    'x\n\nCo-authored-by: A B <a@blue-heron.example.com>',
+    '--allow-empty',
+  );
+  assert.equal(scan('--history').status, 0);
+  assert.equal(scan('--history', '--words', words).status, 1);
 });
 
 test('a harmless finding can be allowed, a private word cannot', () => {

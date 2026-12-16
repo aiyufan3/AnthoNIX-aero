@@ -7,6 +7,9 @@
  * @property {string} rule
  */
 
+/** Where a value is read from somewhere else, or still has to be filled in. */
+const PLACEHOLDER = /[:=]\s*["'`]?(?:\$|<|process\.env|import\.meta|your[-_])/i;
+
 /**
  * `allow` looks at the match alone, never at the rest of the line. A rule marked `strict` is exact enough to be
  * used on files that are not text as well.
@@ -23,7 +26,12 @@ const RULES = [
     pattern: /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,})/,
     strict: true,
   },
-  { rule: 'API key', pattern: /\bsk-(?:[a-z0-9]+-)*\w{20,}/, strict: true },
+  {
+    rule: 'API key',
+    pattern:
+      /\bsk-(?:(?:[a-z0-9]+-)*\w{20,}|(?=[\w-]*\d)(?=[\w-]*[A-Z])[\w-]{20,})/,
+    strict: true,
+  },
   {
     rule: 'payment key',
     pattern: /\b[srp]k_(?:live|test)_\w{16,}/,
@@ -49,21 +57,44 @@ const RULES = [
     strict: true,
   },
   {
-    // name = "value", in code or JSON.
-    rule: 'secret in quotes',
+    rule: 'password',
     pattern:
-      /(?:key|secret|token|passw(?:or)?d|passphrase|credential)s?["']?\s*[:=]\s*(["'`])(?=[^"'`]*(?:\d|[^\w"'`]))[^"'`\s]{8,}\1/i,
-    allow: /["'`](?:\$\{|process\.env|<|your[-_])/i,
+      /(?:passw(?:or)?d|passphrase)["']?\s*[:=]\s*(["'`])(?=[^"'`]*[^A-Za-z"'`])[^"'`\s]{6,}\1/i,
+    allow: PLACEHOLDER,
   },
   {
-    // NAME=value, as in an .env file, and "name: value", as in a workflow.
+    // A name that says what it is, then a value with a digit in it, in quotes or not.
+    rule: 'secret',
+    pattern:
+      /(?:secret|token|credential|passw(?:or)?d|(?:api|access|private|auth|client|signing|encryption)[_-]?key)\w*["']?\s*[:=]\s*(?:["'`](?=[^"'`]*\d)[\w+/=.~-]{12,}["'`]|(?=[\w+/=~-]*\d)[\w+/=~-]{16,}(?![\w.(]))/i,
+    allow: PLACEHOLDER,
+  },
+  {
+    // "key" alone names many harmless things, so here the value has to look like one.
+    rule: 'key',
+    pattern:
+      /key["']?\s*[:=]\s*["'`]?(?=[\w+/=-]*\d)(?=[\w+/=-]*[a-z])(?=[\w+/=-]*[A-Z])[\w+/=-]{24,}/i,
+    allow: /^[^:=]*[:=]\s*["'`]?(?:[^A-Z]*|[^a-z]*)$|your[-_]/,
+  },
+  {
+    // NAME=value, as in an .env file.
     rule: 'secret in a setting',
     pattern:
-      /^\s*(?:export\s+)?\w*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD)\w*=[^\s$<"'`]{8,}|^\s*[\w-]*(?:key|token|secret|password)[\w-]*:\s+(?=\S*\d)[A-Za-z0-9+/_=-]{16,}\s*$/,
+      /^\s*(?:export\s+)?[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD)[A-Z0-9_]*=[^\s$<"'`]{8,}/,
+  },
+  {
+    rule: 'sign-in header',
+    pattern: /\b(?:bearer|basic)\s+(?=[\w.~+/=-]*\d)[\w.~+/=-]{16,}/i,
+  },
+  {
+    rule: 'secret in an address',
+    pattern:
+      /[?&](?:\w*token|\w*key|\w*secret|password|sig|signature)=(?=[\w.%~+/-]*\d)[\w.%~+/-]{16,}/i,
   },
   {
     rule: 'email address',
-    pattern: /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/i,
+    // It starts where such a word starts, or a long line of drawing data would take minutes.
+    pattern: /(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/i,
     allow:
       /@(?:[\w-]+\.)*(?:example\.(?:com|org|net)|users\.noreply\.github\.com)$|^git@|@\dx\.(?:png|webp|jpe?g|avif)$/i,
   },
@@ -85,7 +116,7 @@ const RULES = [
 ];
 
 const MEDIA =
-  /\.(?:svgz?|png|jpe?g|jxl|gif|webp|avif|heic|tiff?|ico|icns|bmp|psd|ai|sketch|fig|mp3|wav|ogg|opus|m4a|aac|aiff?|flac|mid|mp4|webm|mov|avi|mkv|woff2?|ttf|otf|eot|pdf|docx?|pptx?|xlsx?|zip|gz|tgz|7z|rar|exe|dmg)$/i;
+  /\.(?:svgz?|a?png|jpe?g|jfif|jxl|gif|webp|avif|heic|tiff?|ico|cur|icns|bmp|psd|ai|sketch|fig|mp3|wav|ogg|opus|m4a|aac|aiff?|flac|mid|mp4|m4v|webm|mov|avi|mkv|woff2?|ttf|otf|eot|pdf|docx?|pptx?|xlsx?|zip|gz|tgz|7z|rar|exe|dmg)$/i;
 
 /** @param {string} path */
 export const isMedia = (path) => MEDIA.test(path);

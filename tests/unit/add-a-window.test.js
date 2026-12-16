@@ -9,7 +9,6 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { after, beforeEach, test } from 'node:test';
-import { importsOf } from '../../scripts/steps/10-files.js';
 import { makeProject } from '../site/make.js';
 
 /** @type {string[]} */
@@ -64,25 +63,57 @@ test('what a window imports goes along, and what a browser cannot load stops the
   assert.equal(build().status, 0);
   assert.ok(existsSync(join(project, 'dist/content/list.js')));
 
-  addFile("import fs from 'node:fs';\nexport const render = () => fs;");
-  const run = build();
-  assert.equal(run.status, 1);
-  assert.match(run.stderr, /windows\/notes\.js imports "node:fs"/);
+  for (const [line, name] of [
+    ["import fs from 'node:fs';", 'node:fs'],
+    [
+      "import data from '../content/data.json' with { type: 'json' };",
+      '../content/data.json',
+    ],
+  ]) {
+    writeFileSync(join(project, 'content/data.json'), '[]');
+    addFile(`${line}\nexport function render() {}`);
+    const run = build();
+    assert.equal(run.status, 1);
+    assert.ok(
+      run.stderr.includes(`windows/notes.js imports "${name}"`),
+      run.stderr,
+    );
+  }
 });
 
-test('reads imports, and not types in comments', () => {
-  assert.deepEqual(
-    importsOf(
-      [
-        "import a from './a.js';",
-        "import {\n  b,\n} from './b.js';",
-        "export * from './c.js';",
-        "import './d.js';",
-        "const e = await import('./e.js');",
-        "/** @type {import('./types.js').X} */",
-        "// import x from './f.js';",
-      ].join('\n'),
-    ),
-    ['./a.js', './b.js', './c.js', './d.js', './e.js'],
+test('every import is followed, and a window may show code with imports in it', () => {
+  addEntry();
+  writeFileSync(join(project, 'windows/a.js'), "export { b } from './b.js';");
+  writeFileSync(join(project, 'windows/b.js'), 'export const b = 1;');
+  writeFileSync(join(project, 'windows/c.js'), 'export const c = 1;');
+  addFile(
+    [
+      "import { b } from './a.js'; import { c } from './c.js';",
+      "/*\nimport x from './gone.js';\n*/",
+      "const sample = `\nimport y from './gone-too.js';\n`;",
+      'export const render = () => [b, c, sample];',
+    ].join('\n'),
   );
+  const run = build();
+  assert.equal(run.status, 0, run.stderr);
+  for (const name of ['a', 'b', 'c'])
+    assert.ok(existsSync(join(project, `dist/windows/${name}.js`)), name);
+});
+
+test('a mistake in a file that a window imports is named with that file', () => {
+  addEntry();
+  writeFileSync(join(project, 'windows/a.js'), 'export const a = ;');
+  addFile("import { a } from './a.js';\nexport const render = () => a;");
+  assert.match(build().stderr, /windows\/a\.js, in line 1/);
+});
+
+test('a picture of a window is published once media.json accounts for it', () => {
+  writeFileSync(join(project, 'windows/photo.png'), 'x');
+  assert.match(build().stderr, /media\.json.*\n {2}windows\/photo\.png/);
+  writeFileSync(
+    join(project, 'media.json'),
+    '{"windows/photo.png":{"source":"Drawn here","terms":"MIT"}}',
+  );
+  assert.equal(build().status, 0);
+  assert.ok(existsSync(join(project, 'dist/windows/photo.png')));
 });

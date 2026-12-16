@@ -13,11 +13,15 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
-import config from '../../aero.config.js';
+import config from '../site/aero.config.js';
+import { makeProject } from '../site/make.js';
 
-const root = resolve(import.meta.dirname, '../..');
+const here = resolve(import.meta.dirname, '../..');
+const root = makeProject();
 const folder = mkdtempSync(join(tmpdir(), 'aero-'));
-after(() => rmSync(folder, { recursive: true, force: true }));
+after(() =>
+  [root, folder].forEach((x) => rmSync(x, { recursive: true, force: true })),
+);
 // Its files are modules, as they are in a project.
 writeFileSync(join(folder, 'package.json'), '{"type":"module"}');
 const out = join(folder, 'site');
@@ -80,7 +84,7 @@ test('another configuration makes another site, with nothing left of the first',
 
 test('the name of this project stands in the configuration alone, never in the code', () => {
   for (const folder of ['src', 'windows'])
-    for (const entry of readdirSync(join(root, folder), {
+    for (const entry of readdirSync(join(here, folder), {
       recursive: true,
       withFileTypes: true,
     }))
@@ -117,7 +121,7 @@ test('only an earlier build is ever replaced', () => {
   for (const to of [precious, join(root, 'src'), root, folder]) {
     const run = build({}, to);
     assert.equal(run.status, 1);
-    assert.match(run.stderr, /not an earlier build/);
+    assert.match(run.stderr, /holds something that no build made/);
   }
   assert.ok(existsSync(join(precious, 'src/keep.txt')));
   assert.ok(existsSync(join(root, 'src/main.js')));
@@ -128,7 +132,7 @@ test('a new folder is made where asked, open to a web server, with the terms ins
   assert.equal(build({}, deep).status, 0);
   assert.equal(statSync(deep).mode & 0o777, 0o755);
   assert.ok(existsSync(join(deep, 'LICENSE')));
-  assert.ok(existsSync(join(deep, 'brand/LICENSE.md')));
+  assert.ok(existsSync(join(deep, 'pictures/LICENSE.md')));
 });
 
 test('a mistake in writing the file is named with its line', () => {
@@ -144,4 +148,37 @@ test('a mistake in writing the file is named with its line', () => {
   );
   assert.equal(run.status, 1);
   assert.match(run.stderr, /typo\.js does not load: .*line 3/);
+});
+
+test('an earlier build that something was added to is not replaced either', () => {
+  const site = join(folder, 'pages');
+  assert.equal(build({}, site).status, 0);
+  writeFileSync(join(site, '.DS_Store'), '');
+  assert.equal(build({}, site).status, 0);
+  mkdirSync(join(site, '.git'));
+  writeFileSync(join(site, '.git/HEAD'), 'x');
+  assert.equal(build({}, site).status, 1);
+  assert.ok(existsSync(join(site, '.git/HEAD')));
+});
+
+test('a place that cannot be built in, and a file that waits for ever, are named', () => {
+  const file = join(folder, 'a-file');
+  writeFileSync(file, '');
+  assert.match(
+    build({}, join(file, 'site')).stderr,
+    /^\nNot built\. .*cannot be made/,
+  );
+  const waits = join(folder, 'waits.js');
+  writeFileSync(waits, 'await new Promise(() => {});\nexport default {};');
+  const run = spawnSync(
+    'node',
+    ['scripts/build.js', '--config', waits, '--out', out],
+    {
+      cwd: root,
+      encoding: 'utf8',
+    },
+  );
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /waits for something that never comes/);
+  assert.ok(!readdirSync(folder).some((name) => name.includes('draft')));
 });

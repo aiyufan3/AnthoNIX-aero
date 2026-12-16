@@ -3,18 +3,26 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
-import config from '../../aero.config.js';
+import own from '../../aero.config.js';
 import { configProblems } from '../../scripts/lib/config.js';
+import config from '../site/aero.config.js';
+import { makeProject } from '../site/make.js';
 
-const root = resolve(import.meta.dirname, '../..');
+const root = makeProject();
 const other = mkdtempSync(join(tmpdir(), 'aero-'));
-after(() => rmSync(other, { recursive: true, force: true }));
+after(() =>
+  [root, other].forEach((x) => rmSync(x, { recursive: true, force: true })),
+);
 
 /** @param {Record<string, unknown>} change */
 const problems = (change) => configProblems({ ...config, ...change }, root);
-const entry = { id: 'welcome', title: 'Welcome', icon: 'globe' };
+const entry = { id: 'first', title: 'First', icon: 'globe' };
 
 test('the configuration in the repository is right', async () => {
+  assert.deepEqual(
+    await configProblems(own, resolve(import.meta.dirname, '../..')),
+    [],
+  );
   assert.deepEqual(await configProblems(config, root), []);
 });
 
@@ -35,8 +43,8 @@ test('a missing field, an unknown field and a wrong value are each named', async
 });
 
 test('a picture must be a file of the project', async () => {
-  assert.deepEqual(await problems({ logo: 'brand/none.svg' }), [
-    'logo: there is no file "brand/none.svg"',
+  assert.deepEqual(await problems({ logo: 'pictures/none.svg' }), [
+    'logo: there is no file "pictures/none.svg"',
   ]);
   assert.match(
     (await problems({ wallpaper: '../outside.svg' }))[0],
@@ -48,7 +56,7 @@ test('a picture must be a file of the project', async () => {
 test('each wrong window is named by its place in the list', async () => {
   assert.match((await problems({ windows: [] }))[0], /^windows: /);
   assert.deepEqual(await problems({ windows: [entry, entry] }), [
-    'windows[1].id: "welcome" is used twice',
+    'windows[1].id: "first" is used twice',
   ]);
   assert.deepEqual(await problems({ windows: [{ ...entry, id: 'nowhere' }] }), [
     'windows[0].id: there is no file "windows/nowhere.js"',
@@ -69,9 +77,9 @@ test('each wrong window is named by its place in the list', async () => {
 
 test('a window file that cannot run is named too', async () => {
   mkdirSync(join(other, 'windows'));
-  mkdirSync(join(other, 'brand'));
+  mkdirSync(join(other, 'pictures'));
   for (const name of ['logo.svg', 'wallpaper.svg'])
-    writeFileSync(join(other, 'brand', name), '');
+    writeFileSync(join(other, 'pictures', name), '');
   writeFileSync(join(other, 'windows/empty.js'), 'export const x = 1;');
   writeFileSync(
     join(other, 'windows/early.js'),
@@ -96,11 +104,11 @@ test('a list is not text, and a picture must be a file of exactly that name', as
   assert.match((await problems({ lang: ['en'] }))[0], /^lang: /);
   assert.match((await problems({ tint: ['#3aa0e8'] }))[0], /^tint: /);
   assert.match(
-    (await problems({ logo: 'brand/Logo.svg' }))[0],
+    (await problems({ logo: 'pictures/Logo.svg' }))[0],
     /^logo: there is no file/,
   );
   assert.match(
-    (await problems({ logo: 'brand/a#b.svg' }))[0],
+    (await problems({ logo: 'pictures/a#b.svg' }))[0],
     /^logo: use only/,
   );
   mkdirSync(join(other, 'folder.svg'));

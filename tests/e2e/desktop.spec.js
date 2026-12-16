@@ -175,6 +175,41 @@ for (const [width, height] of [
     ).toBeLessThanOrEqual(0);
   });
 
+test('Escape is left to a word that is being composed, and to a window that uses it', async ({
+  page,
+}) => {
+  await icon(page, 'first').press('Enter');
+  await page.evaluate(() => {
+    const press = { key: 'Escape', bubbles: true, cancelable: true };
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { ...press, isComposing: true }),
+    );
+    document.body.addEventListener(
+      'keydown',
+      (event) => event.preventDefault(),
+      { once: true },
+    );
+    document.body.dispatchEvent(new KeyboardEvent('keydown', press));
+  });
+  await expect(win(page, 'first')).toHaveCount(1);
+});
+
+test("with colours of the reader's own, no window is see-through", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  const forced = await page.evaluate(
+    () => matchMedia('(forced-colors: active)').matches,
+  );
+  test.skip(!forced, 'this browser has no such mode');
+  await icon(page, 'first').press('Enter');
+  await icon(page, 'second').press('Enter');
+  const images = await page
+    .locator('.window')
+    .evaluateAll((all) => all.map((x) => getComputedStyle(x).backgroundImage));
+  expect(images).toEqual(['none', 'none']);
+});
+
 test('a finger gets a close button of 44 pixels', async ({
   page,
   hasTouch,
