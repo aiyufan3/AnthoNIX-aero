@@ -7,7 +7,9 @@ test('every configured window opens from its icon and closes again', async ({
 }, info) => {
   await page.goto(info.config.metadata.own);
   await expect(page).toHaveTitle(config.title);
-  await expect(page.locator('.nameplate')).toHaveText(config.name);
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.start-name')).toHaveText(config.name);
+  await page.keyboard.press('Escape');
   for (const { id } of config.windows) {
     const icon = page.locator(`[data-opens="${id}"]`);
     const opened = page.locator(`[data-window="${id}"]`);

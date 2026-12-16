@@ -1,7 +1,10 @@
-// The desktop: an icon for every window in the configuration, and the windows that are open.
-import { close, freeSlot, front, raise } from './desk.js';
+// The desktop: an icon for every window in the configuration, the windows that are open, and the taskbar.
+import { close, freeSlot, front, hide, show } from './desk.js';
 import { el } from './dom.js';
-import { ICONS } from './icons.js';
+import { phone } from './frame.js';
+import { createStartMenu } from './start-menu.js';
+import { createTaskbar } from './taskbar.js';
+import { tile } from './tile.js';
 import { createWindow } from './window.js';
 
 /** @type {import('./types.js').Config} */
@@ -13,20 +16,27 @@ let desk = [];
 /** @type {Map<string, { view: ReturnType<typeof createWindow>, slot: number }>} */
 const open = new Map();
 
+const taskbar = createTaskbar(config, (id) =>
+  id === front(desk) ? putAway(id) : openWindow(id),
+);
+
 /** Gives every open window its place in the stack. */
 function arrange() {
-  desk.forEach((id, index) => {
+  const first = front(desk);
+  desk.forEach(({ id, hidden }, index) => {
     const node = open.get(id)?.view.node;
     if (!node) return;
+    node.hidden = hidden;
     node.style.zIndex = String(index + 1);
-    node.toggleAttribute('data-front', id === front(desk));
+    node.toggleAttribute('data-front', id === first);
   });
+  taskbar.mark(first);
 }
 
 /** @param {string} id */
 function bringToFront(id) {
   if (front(desk) === id || !open.has(id)) return;
-  desk = raise(desk, id);
+  desk = show(desk, id);
   arrange();
 }
 
@@ -40,16 +50,38 @@ function openWindow(id) {
     const view = createWindow(
       entry,
       { config, open: openWindow },
-      { onClose: () => closeWindow(id), onFront: () => bringToFront(id) },
+      {
+        desktop,
+        slot,
+        onClose: () => closeWindow(id),
+        onAway: () => putAway(id),
+        onFront: () => bringToFront(id),
+      },
     );
-    view.node.style.setProperty('--slot', String(slot % 6));
     item = { view, slot };
     open.set(id, item);
     desktop.append(view.node);
+    taskbar.add(entry);
   }
-  desk = raise(desk, id);
+  desk = show(desk, id);
   arrange();
   item.view.node.focus({ preventScroll: true });
+}
+
+/** The keyboard goes on from the window that is in front now, or else from the given place.
+ * @param {Element | null | undefined} place
+ */
+function handOn(place) {
+  const next = open.get(front(desk) ?? '')?.view.node ?? place;
+  if (next instanceof HTMLElement) next.focus({ preventScroll: true });
+}
+
+/** @param {string} id */
+function putAway(id) {
+  open.get(id)?.view.stop();
+  desk = hide(desk, id);
+  arrange();
+  handOn(taskbar.button(id));
 }
 
 /** @param {string} id */
@@ -59,25 +91,18 @@ function closeWindow(id) {
   open.delete(id);
   desk = close(desk, id);
   item.view.remove();
+  taskbar.remove(id);
   arrange();
-  // The keyboard goes on from the next window, or else from this one's icon. (Asking what had the focus before
-  // would not do: in Safari a click on a button does not give it any.)
-  const next = open.get(front(desk) ?? '')?.view.node;
-  const icon = /** @type {HTMLElement | null} */ (
-    desktop.querySelector(`[data-opens="${id}"]`)
-  );
-  (next ?? icon)?.focus({ preventScroll: true });
+  // Asking what had the focus before the window opened would not do: in Safari a click gives a button none.
+  handOn(desktop.querySelector(`[data-opens="${id}"]`));
 }
 
 /** @param {import('./types.js').WindowEntry} entry */
 function icon(entry) {
-  const tile = el('span', { class: 'icon-tile', 'aria-hidden': 'true' });
-  // The only markup that is not built element by element: the project's own drawings.
-  tile.innerHTML = `<svg viewBox="0 0 48 48">${ICONS[entry.icon]}</svg>`;
   const button = el(
     'button',
     { class: 'icon', type: 'button', 'data-opens': entry.id },
-    tile,
+    tile(entry.icon),
     el('span', { class: 'icon-label' }, entry.title),
   );
   button.addEventListener('click', () => openWindow(entry.id));
@@ -95,13 +120,27 @@ desktop.append(
     { 'aria-label': 'Desktop' },
     el('ul', { class: 'icons' }, ...config.windows.map(icon)),
   ),
-  el(
-    'p',
-    { class: 'nameplate' },
-    el('img', { src: config.logo, alt: '', width: '28', height: '28' }),
-    el('span', {}, config.name),
-  ),
 );
+// Read out with a window when it gets the focus.
+const keys = el('p', { id: 'window-keys' });
+keys.hidden = true;
+const explainKeys = () => {
+  keys.textContent = phone.matches
+    ? 'Up and down arrow keys change its height.'
+    : 'Arrow keys move it. Shift and arrow keys change its size.';
+};
+explainKeys();
+phone.addEventListener('change', explainKeys);
+document.body.append(
+  createStartMenu(config, taskbar.start, openWindow),
+  taskbar.node,
+  keys,
+);
+
+new ResizeObserver(() => {
+  for (const { view } of open.values()) view.refit();
+}).observe(desktop);
+
 document.addEventListener('keydown', (event) => {
   // Held down, Escape would close one window after another; while a word is being composed, it belongs to that.
   if (event.key !== 'Escape' || event.repeat || event.isComposing) return;

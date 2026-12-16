@@ -102,6 +102,7 @@ test('a window file that cannot run is named too', async () => {
 
 test('a list is not text, and a picture must be a file of exactly that name', async () => {
   assert.match((await problems({ lang: ['en'] }))[0], /^lang: /);
+  assert.match((await problems({ lang: 'en-a' }))[0], /^lang: /);
   assert.match((await problems({ tint: ['#3aa0e8'] }))[0], /^tint: /);
   assert.match(
     (await problems({ logo: 'pictures/Logo.svg' }))[0],

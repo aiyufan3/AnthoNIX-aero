@@ -45,7 +45,9 @@ test('a window opens another in front of it, and Escape closes the front one onl
 
 test('windows stand apart, and a press on one behind brings it to the front', async ({
   page,
+  hasTouch,
 }) => {
+  test.skip(hasTouch, 'a phone shows one window at a time');
   await icon(page, 'first').press('Enter');
   await icon(page, 'second').press('Enter');
   const behind = await win(page, 'first').boundingBox();
@@ -153,7 +155,7 @@ for (const [width, height] of [
     const outside = await page.evaluate(() =>
       [
         ...document.querySelectorAll(
-          '.window, .window-close, .window-body, .nameplate, .nameplate *',
+          '.window, .window-button, .window-body, .taskbar, .taskbar > *',
         ),
       ]
         .filter((node) => {
