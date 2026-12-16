@@ -26,7 +26,7 @@ export function render(host) {
       {},
       'Add a line to ',
       code('windows'),
-      ' in the same file, then a file with the same name in the ',
+      ' in the same file, then a file named after its id in the ',
       code('windows'),
       ' folder.',
     ),

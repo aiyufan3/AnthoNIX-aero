@@ -1,14 +1,18 @@
 /* A window: a tinted glass frame around a body that stays nearly white, so its text is always easy to read. */
 .window {
   --step: calc(var(--slot, 0) * 34px);
+  --width: 480px;
+  --top: calc(72px + var(--step));
 
   position: absolute;
-  top: calc(72px + var(--step));
-  left: calc(max(140px, 50% - 300px) + var(--step));
+  top: var(--top);
+
+  /* The cascade stops where the next step would leave the screen. */
+  left: min(max(140px, 50% - 300px) + var(--step), 100% - var(--width) - 12px);
   display: flex;
   flex-direction: column;
-  width: 480px;
-  max-height: calc(100% - 100px - var(--step));
+  width: var(--width);
+  max-height: calc(100% - var(--top) - 28px);
   padding: 0 7px 7px;
   border: 1px solid rgb(2 34 70 / 72%);
   border-radius: 9px;
@@ -167,18 +171,8 @@
   background: linear-gradient(#fff, #e4f6ff 48%, #bfe7fd 52%, #dcf7ff);
 }
 
-@media (width < 700px) {
-  .window {
-    --step: calc(var(--slot, 0) * 14px);
-
-    top: calc(max(12px, env(safe-area-inset-top)) + var(--step));
-    right: 8px;
-    left: 8px;
-    width: auto;
-    max-height: calc(100% - 92px - var(--step));
-  }
-
-  /* A finger needs more room than a pointer. */
+/* A finger needs more room than a pointer. */
+@media (pointer: coarse) or (width < 700px) {
   .window-bar {
     height: 48px;
   }
@@ -205,6 +199,28 @@
   }
 }
 
+/* A phone on its side, or any low window: the cascade keeps to small steps near the top. */
+@media (height < 560px) {
+  .window {
+    --step: calc(var(--slot, 0) * 10px);
+    --top: calc(10px + var(--step));
+
+    max-height: calc(100% - var(--top) - 8px);
+  }
+}
+
+@media (width < 700px) {
+  .window {
+    --step: calc(var(--slot, 0) * 14px);
+    --top: calc(max(12px, env(safe-area-inset-top)) + var(--step));
+
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: calc(100% - var(--top) - 76px);
+  }
+}
+
 /* Without blur, or for a reader who asked for less see-through, the frame turns solid. */
 @media (prefers-reduced-transparency: reduce) {
   .window,
@@ -218,5 +234,30 @@
   .window,
   .window:not([data-front]) {
     background: color-mix(in srgb, var(--tint) 40%, #fff);
+  }
+}
+
+/* With the reader's own colours there is no glass: plain surfaces, and a cross that stands out on them. */
+@media (forced-colors: active) {
+  .window,
+  .window:not([data-front]),
+  .window-body,
+  .window-body pre {
+    background: Canvas;
+  }
+
+  .window-title {
+    text-shadow: none;
+  }
+
+  .window-close {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+  }
+
+  .window-close::before,
+  .window-close::after {
+    background: ButtonText;
+    forced-color-adjust: none;
   }
 }

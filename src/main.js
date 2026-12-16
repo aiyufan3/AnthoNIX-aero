@@ -5,14 +5,12 @@ import { ICONS } from './icons.js';
 import { createWindow } from './window.js';
 
 /** @type {import('./types.js').Config} */
-const config = JSON.parse(
-  document.getElementById('aero-config')?.textContent ?? '',
-);
+const config = JSON.parse(document.getElementById('config')?.textContent ?? '');
 const desktop = /** @type {HTMLElement} */ (document.getElementById('desktop'));
 
 /** @type {import('./desk.js').Desk} */
 let desk = [];
-/** @type {Map<string, { view: ReturnType<typeof createWindow>, slot: number, opener: Element | null }>} */
+/** @type {Map<string, { view: ReturnType<typeof createWindow>, slot: number }>} */
 const open = new Map();
 
 /** Gives every open window its place in the stack. */
@@ -45,7 +43,7 @@ function openWindow(id) {
       { onClose: () => closeWindow(id), onFront: () => bringToFront(id) },
     );
     view.node.style.setProperty('--slot', String(slot % 6));
-    item = { view, slot, opener: document.activeElement };
+    item = { view, slot };
     open.set(id, item);
     desktop.append(view.node);
   }
@@ -62,11 +60,13 @@ function closeWindow(id) {
   desk = close(desk, id);
   item.view.remove();
   arrange();
-  // The keyboard goes on from the next window, or else from where this one was opened.
+  // The keyboard goes on from the next window, or else from this one's icon. (Asking what had the focus before
+  // would not do: in Safari a click on a button does not give it any.)
   const next = open.get(front(desk) ?? '')?.view.node;
-  const opener = item.opener?.isConnected ? item.opener : null;
-  const target = next ?? opener ?? desktop.querySelector('.icon');
-  if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+  const icon = /** @type {HTMLElement | null} */ (
+    desktop.querySelector(`[data-opens="${id}"]`)
+  );
+  (next ?? icon)?.focus({ preventScroll: true });
 }
 
 /** @param {import('./types.js').WindowEntry} entry */
@@ -99,10 +99,12 @@ desktop.append(
     'p',
     { class: 'nameplate' },
     el('img', { src: config.logo, alt: '', width: '28', height: '28' }),
-    config.name,
+    el('span', {}, config.name),
   ),
 );
 document.addEventListener('keydown', (event) => {
+  // Held down, Escape would close one window after another; while a word is being composed, it belongs to that.
+  if (event.key !== 'Escape' || event.repeat || event.isComposing) return;
   const id = front(desk);
-  if (event.key === 'Escape' && id) closeWindow(id);
+  if (id && !event.defaultPrevented) closeWindow(id);
 });

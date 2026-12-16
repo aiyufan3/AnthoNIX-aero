@@ -33,32 +33,46 @@ export function createWindow(entry, context, { onClose, onFront }) {
   );
 
   let closed = false;
-  /** @type {void | (() => void)} */
+  /** @type {unknown} */
   let cleanUp;
+  const finish = () => {
+    if (typeof cleanUp !== 'function') return;
+    // A window that fails to tidy up must not keep the desktop from closing it.
+    try {
+      cleanUp();
+    } catch (error) {
+      console.error(error);
+    }
+  };
 
   closeButton.addEventListener('click', onClose);
   node.addEventListener('pointerdown', onFront);
   node.addEventListener('focusin', onFront);
 
   // The window is there at once; its file may come later, or after the window was closed again.
-  import(`../windows/${entry.id}.js`)
-    .then((/** @type {import('./types.js').WindowModule} */ module) => {
-      if (!closed) cleanUp = module.render(body, context);
-    })
-    .catch((error) => {
+  const fill = async () => {
+    try {
+      /** @type {import('./types.js').WindowModule} */
+      const module = await import(`../windows/${entry.id}.js`);
+      if (closed) return;
+      cleanUp = await module.render(body, context);
+      if (closed) finish();
+    } catch (error) {
       console.error(error);
       if (!closed)
         body.replaceChildren(
           el('p', { role: 'alert' }, 'This window could not be loaded.'),
         );
-    });
+    }
+  };
+  void fill();
 
   return {
     node,
     remove() {
       closed = true;
       node.remove();
-      cleanUp?.();
+      finish();
     },
   };
 }

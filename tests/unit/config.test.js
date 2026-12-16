@@ -91,3 +91,22 @@ test('a window file that cannot run is named too', async () => {
   assert.match(found[0], /empty\.js must export a function called render/);
   assert.match(found[1], /early\.js does not load .*inside render/);
 });
+
+test('a list is not text, and a picture must be a file of exactly that name', async () => {
+  assert.match((await problems({ lang: ['en'] }))[0], /^lang: /);
+  assert.match((await problems({ tint: ['#3aa0e8'] }))[0], /^tint: /);
+  assert.match(
+    (await problems({ logo: 'brand/Logo.svg' }))[0],
+    /^logo: there is no file/,
+  );
+  assert.match(
+    (await problems({ logo: 'brand/a#b.svg' }))[0],
+    /^logo: use only/,
+  );
+  mkdirSync(join(other, 'folder.svg'));
+  assert.ok(
+    (await configProblems({ ...config, logo: 'folder.svg' }, other)).includes(
+      'logo: there is no file "folder.svg"',
+    ),
+  );
+});

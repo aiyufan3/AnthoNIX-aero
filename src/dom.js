@@ -1,4 +1,5 @@
-// One helper that makes elements. Text always goes in as text, never as markup.
+// One helper that makes elements. Text always goes in as text, never as markup. The page's security policy blocks
+// `style` attributes: use a class, or set `node.style` afterwards.
 
 /**
  * @template {keyof HTMLElementTagNameMap} K

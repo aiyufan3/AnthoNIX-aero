@@ -1,11 +1,19 @@
 // Looks for anything that must not be published, and fails when it finds something.
 //   node scripts/scan.js                  the files that git tracks or would add
-//   node scripts/scan.js --history        and every file and message of every commit
+//   node scripts/scan.js --history        and every commit, tag and branch
 //   node scripts/scan.js --dir dist       and a built folder
 //   node scripts/scan.js --words list.txt and words of your own, one a line; keep that list out of the repository
+// A finding that turns out to be harmless goes into scan-allow.txt, as it is printed, under a "#" line that says
+// why. Private words cannot be allowed there.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import {
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+} from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { findLeaks, unregisteredMedia } from './lib/leaks.js';
 
@@ -18,114 +26,163 @@ const { values } = parseArgs({
   },
 });
 const root = resolve(values.root);
-const words = values.words
-  ? readFileSync(values.words, 'utf8')
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean)
-  : [];
+
+/** @param {string} file */
+const listIn = (file) =>
+  readFileSync(file, 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+const words = values.words ? listIn(values.words) : [];
 if (values.words && words.length === 0)
   throw new Error('The word list is empty');
+const allowFile = join(root, 'scan-allow.txt');
+const allowed = new Set(
+  existsSync(allowFile)
+    ? listIn(allowFile).filter((line) => !line.startsWith('#'))
+    : [],
+);
 
-/** @param {string[]} args @param {string} [input] */
-const git = (args, input) =>
-  execFileSync('git', ['-C', root, ...args], { input, maxBuffer: 2 ** 30 });
 /** @param {string[]} args */
-const names = (args) => git(args).toString().split('\0').filter(Boolean);
+const git = (args) =>
+  execFileSync('git', ['-C', root, ...args], {
+    maxBuffer: 2 ** 30,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+/** @param {string[]} args */
+const list = (args) => git(args).toString().split('\0').filter(Boolean);
 
-/** @type {import('./lib/leaks.js').Finding[]} */
-const findings = [];
+/** @param {string | Buffer} text @returns {Record<string, unknown>} */
+function register(text) {
+  try {
+    const value = JSON.parse(text.toString());
+    return value && typeof value === 'object' ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+/** @type {string[]} */
+const report = [];
 /** @type {string[]} */
 const covered = [];
+/** Paths that are findings themselves, so the report must not spell them out. @type {Map<string, string>} */
+const hidden = new Map();
 
-const files = names([
+/** @param {string} path */
+function checkName(path) {
+  const found = findLeaks('', path, words);
+  if (found.length && !hidden.has(path))
+    hidden.set(path, `[hidden name ${hidden.size + 1}]`);
+  add(found.map(({ rule }) => ({ where: path, rule: `${rule}, in the name` })));
+}
+/** @param {import('./lib/leaks.js').Finding[]} findings @param {string} [before] */
+function add(findings, before = '') {
+  for (const { where, rule } of findings) {
+    const [, path, line = ''] = /^(.*?)(:\d+)?$/s.exec(where) ?? ['', where];
+    const text = `${before}${hidden.get(path) ?? path}${line}  ${rule}`;
+    if (rule.startsWith('private word') || !allowed.has(text))
+      report.push(text);
+  }
+}
+
+const files = list([
   'ls-files',
   '-z',
   '--cached',
   '--others',
   '--exclude-standard',
-]).filter((path) => existsSync(join(root, path)));
-for (const path of files) {
-  findings.push(...findLeaks(path, path, words));
-  findings.push(...findLeaks(path, readFileSync(join(root, path)), words));
+]);
+let looked = 0;
+for (const path of new Set(files)) {
+  checkName(path);
+  const full = join(root, path);
+  const kind = lstatSync(full, { throwIfNoEntry: false });
+  if (kind?.isSymbolicLink()) add(findLeaks(path, readlinkSync(full), words));
+  else if (kind?.isFile()) add(findLeaks(path, readFileSync(full), words));
+  else continue;
+  looked += 1;
 }
-const register = join(root, 'media.json');
-findings.push(
-  ...unregisteredMedia(
-    files,
-    existsSync(register) ? JSON.parse(readFileSync(register, 'utf8')) : {},
+const mediaFile = join(root, 'media.json');
+let known = existsSync(mediaFile) ? register(readFileSync(mediaFile)) : {};
+if (existsSync(mediaFile) && Object.keys(known).length === 0)
+  add([{ where: 'media.json', rule: 'cannot be read, or is empty' }]);
+add(
+  unregisteredMedia(
+    files.filter((path) => existsSync(join(root, path))),
+    known,
   ),
 );
-covered.push(`${files.length} files`);
+covered.push(`${looked} files`);
 
 if (values.history) {
   const commits = git(['rev-list', '--all'])
     .toString()
     .split('\n')
     .filter(Boolean);
-  /** @type {Map<string, string>} */
-  const blobs = new Map();
-  for (const commit of commits) {
-    const short = commit.slice(0, 7);
-    findings.push(
-      ...findLeaks(
-        `${short} message`,
-        git(['log', '-1', '--format=%an%n%cn%n%B', commit]),
-        words,
-      ),
-    );
-    const paths = [];
-    for (const line of names(['ls-tree', '-r', '-z', commit])) {
-      const [meta, path] = line.split('\t');
-      paths.push(path);
-      const blob = meta.split(' ')[2];
-      if (!blobs.has(blob)) blobs.set(blob, `${short} ${path}`);
+  /** Each version of a file once, with a commit that has it. @type {Map<string, { commit: string, path: string }>} */
+  const versions = new Map();
+  /** Each path once, with a commit that has it. @type {Map<string, string>} */
+  const paths = new Map();
+  for (const id of commits) {
+    const commit = id.slice(0, 7);
+    // People who signed a commit off chose to put their address there.
+    const message = git(['log', '-1', '--format=%an%n%cn%n%B', id])
+      .toString()
+      .replace(/^([A-Z][a-z]+(?:-[a-z]+)*-by: .*?)<[^<>]*>\s*$/gm, '$1');
+    add(findLeaks('message', message, words), `${commit} `);
+    for (const line of list(['ls-tree', '-r', '-z', id])) {
+      const tab = line.indexOf('\t');
+      const [, type, blob] = line.slice(0, tab).split(' ');
+      const path = line.slice(tab + 1);
+      if (!paths.has(path)) paths.set(path, commit);
+      if (type === 'blob' && !versions.has(blob))
+        versions.set(blob, { commit, path });
     }
-    if (paths.includes('media.json'))
-      findings.push(
-        ...unregisteredMedia(
-          paths,
-          JSON.parse(git(['show', `${commit}:media.json`]).toString()),
-        ).map(({ where, rule }) => ({ where: `${short} ${where}`, rule })),
-      );
-    else
-      findings.push(
-        ...unregisteredMedia(paths, {}).map(({ where, rule }) => ({
-          where: `${short} ${where}`,
-          rule,
-        })),
-      );
   }
-  for (const [blob, where] of blobs) {
-    findings.push(...findLeaks(where, where.slice(8), words));
-    findings.push(...findLeaks(where, git(['cat-file', 'blob', blob]), words));
+  for (const path of paths.keys()) checkName(path);
+  for (const [blob, { commit, path }] of versions) {
+    const content = git(['cat-file', 'blob', blob]);
+    add(findLeaks(path, content, words), `${commit} `);
+    // A picture that has left the project is accounted for by the register it was in.
+    if (path === 'media.json') known = { ...register(content), ...known };
   }
+  for (const [path, commit] of paths)
+    add(unregisteredMedia([path], known), `${commit} `);
+  const refs = list([
+    'for-each-ref',
+    '--format=%(refname:short)%0a%(if:equals=tag)%(objecttype)%(then)%(contents)%(end)%00',
+  ]).filter((text) => text.trim());
+  refs.forEach((text, index) =>
+    add(findLeaks(`branch or tag ${index + 1}`, text.trim(), words)),
+  );
   covered.push(
-    `${commits.length} commits with ${blobs.size} versions of files`,
+    `${commits.length} commits with ${versions.size} versions of files`,
+    `${refs.length} branches and tags`,
   );
 }
 
 if (values.dir) {
   const dir = resolve(root, values.dir);
-  const built = readdirSync(dir, {
-    recursive: true,
-    withFileTypes: true,
-  }).filter((x) => x.isFile());
-  for (const entry of built) {
-    const path = join(entry.parentPath, entry.name);
-    findings.push(
-      ...findLeaks(path.slice(root.length + 1), readFileSync(path), words),
+  const built = readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(dir, join(entry.parentPath, entry.name)));
+  for (const path of built) {
+    checkName(path);
+    add(
+      findLeaks(path, readFileSync(join(dir, path)), words),
+      `${values.dir}/`,
     );
   }
+  // A picture is built under the path it has in the project.
+  add(unregisteredMedia(built, known), `${values.dir}/`);
   covered.push(`${built.length} built files`);
 }
 if (words.length) covered.push(`${words.length} private words`);
 
-const lines = [
-  ...new Set(findings.map(({ where, rule }) => `  ${where}  ${rule}`)),
-];
+const lines = [...new Set(report)];
 console.log(`Scanned ${covered.join(', ')}: ${lines.length} found`);
 if (lines.length) {
-  console.log(lines.join('\n'));
+  console.log(lines.map((line) => `  ${line}`).join('\n'));
   process.exit(1);
 }

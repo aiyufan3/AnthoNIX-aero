@@ -1,6 +1,6 @@
 // Serves dist/ on this computer only, to look at the site before it is published.
 //   node scripts/serve.js [--port 4180] [--base /some/path/] [--dir dist]
-import { createReadStream } from 'node:fs';
+import { createReadStream, realpathSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, extname, join, resolve, sep } from 'node:path';
@@ -55,10 +55,13 @@ export const createSite = (dir, base) =>
         TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
       'cache-control': 'no-store',
     });
-    createReadStream(file).pipe(response);
+    createReadStream(file)
+      .on('error', () => response.destroy())
+      .pipe(response);
   });
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const started = process.argv[1] && realpathSync(process.argv[1]);
+if (started === realpathSync(fileURLToPath(import.meta.url))) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const { values } = parseArgs({
     options: {

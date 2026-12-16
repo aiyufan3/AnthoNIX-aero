@@ -1,6 +1,8 @@
 /* The desktop: wallpaper, icons and the name in the corner. */
 :root {
   --tint: #3aa0e8;
+  /* The tint, never so light that a white drawing on it is lost. */
+  --tile: oklch(from var(--tint) min(l, 0.62) c h);
   --ink: #0b2a45;
   --font:
     'Segoe UI', Frutiger, 'Myriad Pro', 'Helvetica Neue', system-ui, sans-serif;
@@ -19,7 +21,7 @@ body {
 
 body {
   overflow: hidden;
-  background: #1d7fc4 var(--wallpaper) center / cover no-repeat;
+  background: #1d7fc4 var(--wallpaper, none) center / cover no-repeat;
   color: var(--ink);
   font: 15px/1.5 var(--font);
 }
@@ -58,6 +60,7 @@ button {
   align-content: flex-start;
   gap: 8px;
   height: 100dvh;
+  overflow: auto;
   margin: 0;
   padding: max(20px, env(safe-area-inset-top)) 16px 84px
     max(16px, env(safe-area-inset-left));
@@ -105,8 +108,8 @@ button {
       transparent 62%
     ),
     linear-gradient(
-      color-mix(in srgb, var(--tint) 82%, #fff),
-      color-mix(in srgb, var(--tint) 72%, #00224e)
+      color-mix(in srgb, var(--tile) 90%, #fff),
+      color-mix(in srgb, var(--tile) 76%, #00224e)
     );
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 50%),
@@ -130,12 +133,17 @@ button {
 }
 
 .icon-label {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
   padding: 1px 8px;
   border-radius: 9px;
   background: rgb(3 40 82 / 62%);
   color: #fff;
   font-size: 13px;
   line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
 }
 
@@ -163,6 +171,28 @@ button {
 
 .nameplate img {
   flex: none;
+}
+
+.nameplate span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On a phone the icons fill rows and scroll down, above the name in the corner. */
+@media (width < 700px) {
+  .icons {
+    flex-flow: row wrap;
+    align-content: flex-start;
+    height: calc(100dvh - 68px);
+    padding-right: 12px;
+    padding-bottom: 12px;
+    padding-left: 12px;
+  }
+
+  .icon {
+    width: 86px;
+  }
 }
 
 @media (forced-colors: active) {

@@ -28,9 +28,10 @@
  */
 
 /**
- * A file in windows/ exports `render`. It may return a function that runs when the window closes.
+ * A file in windows/ exports `render`, which may be async. It may return a function that runs when the window
+ * closes.
  * @typedef {object} WindowModule
- * @property {(host: HTMLElement, context: WindowContext) => void | (() => void)} render
+ * @property {(host: HTMLElement, context: WindowContext) => void | (() => void) | Promise<void | (() => void)>} render
  */
 
 export {};

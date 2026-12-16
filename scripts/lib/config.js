@@ -1,8 +1,7 @@
 // Checks a configuration and says what is wrong with it, field by field, before anything is built.
-import { existsSync } from 'node:fs';
 import { isAbsolute, join, normalize } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { ICONS } from '../../src/icons.js';
+import { isFile, load } from './load.js';
 
 const TEXT = ['name', 'title', 'description'];
 const FIELDS = [
@@ -18,6 +17,9 @@ const WINDOW_FIELDS = ['id', 'title', 'icon'];
 
 /** @param {unknown} value */
 const isText = (value) => typeof value === 'string' && value.trim() !== '';
+/** @param {unknown} value @param {RegExp} pattern @returns {value is string} */
+const fits = (value, pattern) =>
+  typeof value === 'string' && pattern.test(value);
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 const isRecord = (value) =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -40,14 +42,11 @@ export async function configProblems(config, root) {
   for (const field of TEXT)
     if (field in config && !isText(config[field]))
       problems.push(`${field}: must be some text`);
-  if (
-    'lang' in config &&
-    !/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(String(config.lang))
-  )
+  if ('lang' in config && !fits(config.lang, /^[a-z]{2,3}(-[A-Za-z0-9]+)*$/))
     problems.push('lang: must be a language code such as "en"');
   if ('listed' in config && typeof config.listed !== 'boolean')
     problems.push('listed: must be true or false');
-  if ('tint' in config && !/^#[0-9a-f]{6}$/i.test(String(config.tint)))
+  if ('tint' in config && !fits(config.tint, /^#[0-9a-f]{6}$/i))
     problems.push('tint: must be a colour such as "#3aa0e8"');
   for (const field of ['logo', 'wallpaper'])
     if (field in config)
@@ -63,13 +62,14 @@ export async function configProblems(config, root) {
 
 /** @param {string} field @param {unknown} value @param {string} root */
 function pictureProblems(field, value, root) {
-  if (typeof value !== 'string' || !/\.(svg|png|webp|jpe?g|avif)$/i.test(value))
+  if (!fits(value, /\.(svg|png|webp|jpe?g|avif)$/i))
     return [`${field}: must be the path of a picture`];
   if (isAbsolute(value) || normalize(value).startsWith('..'))
     return [`${field}: must be a path inside the project`];
-  return existsSync(join(root, value))
-    ? []
-    : [`${field}: there is no file "${value}"`];
+  // Anything else would need care in an address, and "#" or "%" would break it.
+  if (!/^[\w./-]+$/.test(value))
+    return [`${field}: use only letters, digits, ".", "-", "_" and "/"`];
+  return isFile(root, value) ? [] : [`${field}: there is no file "${value}"`];
 }
 
 /** @param {unknown[]} windows @param {string} root */
@@ -105,17 +105,16 @@ async function windowProblems(windows, root) {
 
 /** @param {string} at @param {string} id @param {string} root */
 async function moduleProblems(at, id, root) {
-  const file = join(root, 'windows', `${id}.js`);
-  if (!existsSync(file))
-    return [`${at}.id: there is no file "windows/${id}.js"`];
+  const path = `windows/${id}.js`;
+  if (!isFile(root, path)) return [`${at}.id: there is no file "${path}"`];
   try {
-    const module = await import(pathToFileURL(file).href);
+    const module = await load(join(root, path));
     return typeof module.render === 'function'
       ? []
-      : [`${at}.id: windows/${id}.js must export a function called render`];
+      : [`${at}.id: ${path} must export a function called render`];
   } catch (error) {
     return [
-      `${at}.id: windows/${id}.js does not load (${error instanceof Error ? error.message : error}); ` +
+      `${at}.id: ${path} does not load (${error instanceof Error ? error.message : error}); ` +
         'anything that uses the page belongs inside render',
     ];
   }

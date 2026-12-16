@@ -26,6 +26,10 @@ one file in `windows/`.
 
 `npm run build` checks the file and names the field when something is wrong.
 
+A picture or sound of your own needs a line in `media.json` that says where it
+comes from and under which terms. The leak scan asks for it, and also stops keys,
+addresses and other things that should not be public.
+
 ## How it is put together
 
 | Folder           | What is in it                                           |
@@ -36,10 +40,10 @@ one file in `windows/`.
 | `scripts/steps/` | The build: small numbered steps, run in order           |
 
 To work on the code, run `npm install`, then `npm run check` and
-`npx playwright install chromium` with `npm run e2e`.
+`npx playwright install chromium webkit` with `npm run e2e`.
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The name, logo, wallpaper and
-background story are not: see [NOTICE.md](NOTICE.md). Not affiliated with
+The code is under the [MIT licence](LICENSE). The name, the logo and the
+default wallpaper are not: see [NOTICE.md](NOTICE.md). Not affiliated with
 Microsoft.

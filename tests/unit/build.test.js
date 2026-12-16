@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -42,25 +43,51 @@ const site = () =>
     .map((x) => readFileSync(join(x.parentPath, x.name), 'utf8'))
     .join('\n');
 
-test('another configuration makes another site, with nothing left of the first name', () => {
+test('another configuration makes another site, with nothing left of the first', () => {
+  const first = {
+    name: 'Zebra Meridian',
+    title: 'Zebra title',
+    description: 'Zebra words',
+  };
+  assert.equal(build(first).status, 0);
+  assert.match(site(), /Zebra Meridian/);
   const run = build({
-    name: 'Blue Harbour',
-    title: 'Blue Harbour, a desk by the sea',
+    name: 'Blue "Harbour" <b>',
+    title: 'A desk & a </title><i>',
     description: 'Tea & "quotes" </script><b>',
   });
   assert.equal(run.status, 0, run.stderr);
+  assert.doesNotMatch(site(), /zebra/i);
+
   const page = readFileSync(join(out, 'index.html'), 'utf8');
-  assert.match(page, /<title>Blue Harbour, a desk by the sea<\/title>/);
-  assert.match(page, /og:title" content="Blue Harbour, a desk by the sea"/);
-  assert.match(page, /og:site_name" content="Blue Harbour"/);
-  assert.match(
-    page,
-    /og:description" content="Tea &amp; &quot;quotes&quot; &lt;\/script&gt;&lt;b&gt;"/,
-  );
-  assert.equal(page.split('</script>').length, 3);
-  assert.ok(!site().toLowerCase().includes(config.name.toLowerCase()));
-  const data = /id="aero-config">(.*?)<\/script>/s.exec(page)?.[1] ?? '';
+  const name = 'Blue &quot;Harbour&quot; &lt;b&gt;';
+  const title = 'A desk &amp; a &lt;/title&gt;&lt;i&gt;';
+  const description = 'Tea &amp; &quot;quotes&quot; &lt;/script&gt;&lt;b&gt;';
+  for (const part of [
+    `<title>${title}</title>`,
+    `og:title" content="${title}"`,
+    `og:site_name" content="${name}"`,
+    `og:description" content="${description}"`,
+    `name="description" content="${description}"`,
+    `<h1 class="visually-hidden">${name}</h1>`,
+  ])
+    assert.ok(page.includes(part), part);
+  const data = /id="config">(.*?)<\/script>/s.exec(page)?.[1] ?? '';
   assert.equal(JSON.parse(data).description, 'Tea & "quotes" </script><b>');
+});
+
+test('the name of this project stands in the configuration alone, never in the code', () => {
+  for (const folder of ['src', 'windows'])
+    for (const entry of readdirSync(join(root, folder), {
+      recursive: true,
+      withFileTypes: true,
+    }))
+      if (entry.isFile())
+        assert.doesNotMatch(
+          readFileSync(join(entry.parentPath, entry.name), 'utf8'),
+          /anthonix/i,
+          entry.name,
+        );
 });
 
 test('search engines stay away until the configuration lets them in', () => {
@@ -80,12 +107,39 @@ test('a wrong configuration stops the build, names the field and keeps the last 
   assert.ok(!readdirSync(folder).some((name) => name.includes('draft')));
 });
 
-test('a folder that is not an earlier build is never replaced', () => {
+test('only an earlier build is ever replaced', () => {
   const precious = join(folder, 'precious');
-  mkdirSync(precious);
-  writeFileSync(join(precious, 'keep.txt'), 'x');
-  assert.equal(build({}, precious).status, 1);
-  assert.ok(existsSync(join(precious, 'keep.txt')));
-  assert.equal(build({}, join(root, 'src')).status, 1);
-  assert.equal(build({}, root).status, 1);
+  mkdirSync(join(precious, 'src'), { recursive: true });
+  writeFileSync(join(precious, 'index.html'), 'x');
+  writeFileSync(join(precious, 'src/keep.txt'), 'x');
+  for (const to of [precious, join(root, 'src'), root, folder]) {
+    const run = build({}, to);
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /not an earlier build/);
+  }
+  assert.ok(existsSync(join(precious, 'src/keep.txt')));
+  assert.ok(existsSync(join(root, 'src/main.js')));
+});
+
+test('a new folder is made where asked, open to a web server, with the terms inside', () => {
+  const deep = join(folder, 'not/there/yet');
+  assert.equal(build({}, deep).status, 0);
+  assert.equal(statSync(deep).mode & 0o777, 0o755);
+  assert.ok(existsSync(join(deep, 'LICENSE')));
+  assert.ok(existsSync(join(deep, 'brand/LICENSE.md')));
+});
+
+test('a mistake in writing the file is named with its line', () => {
+  const file = join(folder, 'typo.js');
+  writeFileSync(file, "export default {\n  name: 'x'\n  title: 'y',\n};\n");
+  const run = spawnSync(
+    'node',
+    ['scripts/build.js', '--config', file, '--out', out],
+    {
+      cwd: root,
+      encoding: 'utf8',
+    },
+  );
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /typo\.js does not load: .*line 3/);
 });
