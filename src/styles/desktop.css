@@ -37,6 +37,8 @@ body {
 button {
   color: inherit;
   font: inherit;
+  /* A second tap is a second press, never a zoom. */
+  touch-action: manipulation;
 }
 
 /* Windows are stacked among themselves in here, so that none can lie over the taskbar or the Start menu. */
@@ -92,26 +94,32 @@ button {
   cursor: pointer;
 }
 
-.icon:hover {
-  border-color: rgb(255 255 255 / 55%);
-  background: linear-gradient(rgb(255 255 255 / 34%), rgb(255 255 255 / 14%));
+/* Only where there is a pointer that hovers: a finger would leave the look behind, like a selection. */
+@media (hover: hover) {
+  .icon:hover {
+    border-color: rgb(255 255 255 / 55%);
+    background: linear-gradient(rgb(255 255 255 / 34%), rgb(255 255 255 / 14%));
+  }
+
+  .icon[aria-selected='true']:hover {
+    background: linear-gradient(rgb(215 238 255 / 78%), rgb(150 205 252 / 62%));
+  }
 }
 
-/* Selected: a pale blue glass over the icon, a little brighter under the pointer. */
+/* Selected: a pale blue glass over the icon, edged in white and a darker blue, so that it shows on any part of the
+   wallpaper. */
 .icon[aria-selected='true'] {
-  border-color: rgb(160 212 255 / 90%);
-  background: linear-gradient(rgb(185 225 255 / 55%), rgb(120 185 250 / 38%));
+  border-color: #fff;
+  background: linear-gradient(rgb(200 230 255 / 70%), rgb(130 190 250 / 55%));
+  box-shadow: 0 0 0 1px rgb(0 60 130 / 55%);
 }
 
-.icon[aria-selected='true']:hover {
-  background: linear-gradient(rgb(200 235 255 / 65%), rgb(135 198 252 / 46%));
-}
-
-/* The box a drag on the empty desktop draws. */
+/* The box a drag on the empty desktop draws: pale and see-through, edged in white and a darker blue. */
 .marquee {
   position: fixed;
-  border: 1px solid color-mix(in srgb, var(--tint) 70%, #002a55);
-  background: color-mix(in srgb, var(--tint) 30%, transparent);
+  border: 1px solid #fff;
+  background: rgb(160 210 255 / 32%);
+  box-shadow: 0 0 0 1px rgb(0 60 130 / 60%);
   pointer-events: none;
 }
 
@@ -217,8 +225,14 @@ button:focus-visible,
     border-color: CanvasText;
   }
 
+  /* Selected is a solid edge; the focus, a dashed ring outside it, so that the two never look alike. */
   .icon[aria-selected='true'] {
-    outline: 2px solid Highlight;
+    border: 2px solid Highlight;
+  }
+
+  .icon:focus-visible {
+    outline: 2px dashed CanvasText;
+    outline-offset: 3px;
   }
 
   .marquee {

@@ -71,3 +71,60 @@ test('Up brings back what was typed, cls clears, Escape clears the line and then
   await type(page, 'exit');
   await expect(page.locator('[data-window="shell"]')).toHaveCount(0);
 });
+
+test('odd words are only words, and the screen keeps at most 400 lines', async ({
+  page,
+}) => {
+  const log = page.getByRole('log', { name: 'Output' });
+  for (const word of ['__proto__', 'constructor', 'toString'])
+    await type(page, word);
+  for (const word of ['__proto__', 'constructor', 'toString'])
+    await expect(log).toContainText(`'${word}' is not a command here`);
+  for (let i = 0; i < 45; i += 1) await type(page, 'dir');
+  expect(await log.locator('p').count()).toBeLessThanOrEqual(400);
+});
+
+test('Up and Down keep the line that was being typed', async ({ page }) => {
+  const input = page.getByRole('textbox', { name: 'Command' });
+  await input.fill('half a word');
+  await page.keyboard.press('ArrowUp');
+  await expect(input).toHaveValue('half a word');
+  await type(page, 'echo one');
+  await input.fill('a draft');
+  await page.keyboard.press('ArrowUp');
+  await expect(input).toHaveValue('echo one');
+  await page.keyboard.press('ArrowDown');
+  await expect(input).toHaveValue('a draft');
+  await page.keyboard.press('ArrowDown');
+  await expect(input).toHaveValue('a draft');
+});
+
+test('it looks like a command line, and a window opened while it loads keeps the front', async ({
+  page,
+}, info) => {
+  const body = page.locator('[data-window="shell"] .window-body');
+  expect(
+    await body.evaluate((node) => getComputedStyle(node).backgroundColor),
+  ).toBe('rgb(12, 12, 12)');
+  await page.locator('[data-window="shell"] .window-close').click();
+  // The shell's code comes late; About is opened before it does.
+  await page.route('**/windows/shell.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.continue();
+  });
+  await page.reload();
+  await arrive(page, info.config.metadata.own);
+  await page.locator('[data-opens="shell"]').press('Enter');
+  await page.locator('[data-opens="about"]').press('Enter');
+  // On a phone the shell is behind, out of sight, but its line is there.
+  await expect(page.locator('.shell-input')).toBeAttached();
+  await page.waitForTimeout(200);
+  await expect(page.locator('[data-window="about"][data-front]')).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      document.activeElement
+        ?.closest('[data-window]')
+        ?.getAttribute('data-window'),
+    ),
+  ).toBe('about');
+});

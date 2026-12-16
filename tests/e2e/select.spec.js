@@ -146,3 +146,75 @@ test('Tab comes to the icons once, the arrow keys walk them, Enter opens and Esc
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-window]')).toHaveCount(1);
 });
+
+test('Escape lets go of the icons and leaves the window behind open, also in the middle of a drag', async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, 'a finger neither selects nor draws a box');
+  await icon(page, 'first').press('Enter');
+  await expect(page.locator('[data-window="first"]')).toBeVisible();
+  await icon(page, 'second').click();
+  expect(await chosen(page)).toEqual(['second']);
+  await page.keyboard.press('Escape');
+  expect(await chosen(page)).toEqual([]);
+  await expect(page.locator('[data-window="first"]')).toBeVisible();
+
+  await page.mouse.move(1240, 720);
+  await page.mouse.down();
+  await page.mouse.move(1180, 660, { steps: 5 });
+  await expect(page.locator('.marquee')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(page.locator('.marquee')).toHaveCount(0);
+  await expect(page.locator('[data-window="first"]')).toBeVisible();
+});
+
+test('Shift stretches the selection, by click and by arrow keys', async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, 'a finger opens instead');
+  await icon(page, 'first').click();
+  await icon(page, 'slow').click({ modifiers: ['Shift'] });
+  expect(await chosen(page)).toEqual(['first', 'second', 'slow']);
+  await icon(page, 'second').click();
+  await page.keyboard.press('Shift+ArrowUp');
+  expect(await chosen(page)).toEqual(['first', 'second']);
+});
+
+test('a drag from the desktop over a window selects none of its text, and a selected icon looks selected', async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, 'a finger scrolls the desktop instead');
+  await icon(page, 'first').press('Enter');
+  const box = await page.locator('[data-window="first"]').boundingBox();
+  if (!box) throw new Error('no window');
+  // Across the window's text, the way Safari would select it: from an icon, and from the empty desktop.
+  for (const from of [
+    await icon(page, 'more-8').boundingBox(),
+    { x: 1240, y: 740, width: 0, height: 0 },
+  ]) {
+    if (!from) throw new Error('no icon');
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 12, box.y + box.height / 2, { steps: 12 });
+    await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2, {
+      steps: 12,
+    });
+    await page.mouse.up();
+    expect(await page.evaluate(() => getSelection()?.toString() ?? '')).toBe(
+      '',
+    );
+  }
+  const look = (/** @type {string} */ id) =>
+    icon(page, id).evaluate((node) => {
+      const style = getComputedStyle(node);
+      return `${style.backgroundImage} ${style.borderColor}`;
+    });
+  await icon(page, 'second').click();
+  // Away from both, so that only being selected can tell them apart.
+  await page.mouse.move(1240, 740);
+  expect(await look('second')).not.toBe(await look('slow'));
+});

@@ -1,8 +1,9 @@
 // The icons on the desktop, which behave as on a desktop of that time. A click selects one, a double click or
-// Enter opens it, and Ctrl or ⌘ with a click adds one to the selection or takes it away. A drag that starts on the
-// empty desktop draws a box and selects every icon the box touches; Shift, Ctrl or ⌘ keeps what was selected
-// before. The arrow keys walk from icon to icon, Ctrl or ⌘ and A selects them all, and Escape lets go of them. A
-// finger opens an icon with one tap.
+// Enter opens it. Ctrl or ⌘ with a click adds one to the selection or takes it away, and Shift with a click
+// selects every icon from the last one chosen to this one. A drag that starts on the empty desktop draws a box and
+// selects every icon the box touches; Shift, Ctrl or ⌘ keeps what was selected before, and Escape in the middle
+// puts it back. The arrow keys walk from icon to icon, with Shift they stretch the selection, Ctrl or ⌘ and A
+// selects them all, and Escape lets go of them. A finger opens an icon with one tap.
 import { el } from './dom.js';
 import { boxBetween, nextTo, touched } from './selection.js';
 import { tile } from './tile.js';
@@ -56,18 +57,28 @@ export function createDesktopIcons(entries, open) {
   const hint = el(
     'p',
     { id: 'icons-hint', class: 'visually-hidden' },
-    'Double-click or press Enter to open.',
+    'Double-click, press Enter or tap to open.',
   );
   const node = el('nav', { 'aria-label': 'Desktop' }, list, hint);
   items[0]?.setAttribute('tabindex', '0');
 
   /** @type {Set<HTMLElement>} */
   let selected = new Set();
+  /** Where a stretch with Shift starts: the icon chosen last without it. @type {HTMLElement} */
+  let anchor = items[0];
   /** @param {Iterable<HTMLElement>} chosen */
   const select = (chosen) => {
     selected = new Set(chosen);
     for (const item of items)
       item.setAttribute('aria-selected', String(selected.has(item)));
+  };
+  /** Every icon from the anchor to this one, in their order. @param {HTMLElement} item */
+  const stretch = (item) => {
+    const [from, to] = [
+      items.indexOf(/** @type {HTMLLIElement} */ (anchor)),
+      items.indexOf(/** @type {HTMLLIElement} */ (item)),
+    ].sort((a, b) => a - b);
+    return items.slice(from, to + 1);
   };
   /** The one icon that Tab comes to. @param {HTMLElement} item */
   const settle = (item) => {
@@ -93,7 +104,13 @@ export function createDesktopIcons(entries, open) {
     item.addEventListener('pointerdown', (event) => {
       pointer = event.pointerType;
       if (event.button !== 0 || pointer === 'touch') return;
-      if (event.ctrlKey || event.metaKey) {
+      const many = event.ctrlKey || event.metaKey;
+      if (event.shiftKey) {
+        select(many ? [...selected, ...stretch(item)] : stretch(item));
+        return;
+      }
+      anchor = item;
+      if (many) {
         const next = new Set(selected);
         if (next.has(item)) next.delete(item);
         else next.add(item);
@@ -104,7 +121,12 @@ export function createDesktopIcons(entries, open) {
       // A click from the keyboard or a screen reader has no count: it means open.
       if (event.detail === 0 || pointer === 'touch') return openOne(item);
       // A plain click on one of several that are selected leaves that one alone.
-      if (!event.ctrlKey && !event.metaKey && event.detail === 1)
+      if (
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey &&
+        event.detail === 1
+      )
         select([item]);
     });
     item.addEventListener('dblclick', () => openOne(item));
@@ -126,8 +148,13 @@ export function createDesktopIcons(entries, open) {
       event.preventDefault();
       if (to < 0) return;
       focus(items[to]);
-      // With Ctrl or ⌘ the focus moves on its own, as in a list of files.
-      if (!many) select([items[to]]);
+      // With Shift the selection stretches from the anchor; with Ctrl or ⌘ only the focus moves, as in a list of
+      // files; without either, the icon reached is the one selected.
+      if (event.shiftKey) select(stretch(items[to]));
+      else if (!many) {
+        anchor = items[to];
+        select([items[to]]);
+      }
     } else if (event.key === 'Enter') {
       event.preventDefault();
       if (event.repeat) return;
@@ -135,6 +162,7 @@ export function createDesktopIcons(entries, open) {
         openOne(one);
     } else if (event.key === ' ') {
       event.preventDefault();
+      anchor = item;
       if (!many) select([item]);
       else if (selected.has(item))
         select([...selected].filter((one) => one !== item));
@@ -147,6 +175,22 @@ export function createDesktopIcons(entries, open) {
       event.preventDefault();
       select([]);
     }
+  });
+
+  // While a press that began on the desktop lasts, nothing it passes over is selected as text: Safari would
+  // select the text of a window that a drag from an icon, or a box, crosses.
+  list.addEventListener('pointerdown', (press) => {
+    if (press.pointerType === 'touch') return;
+    const stop = new AbortController();
+    addEventListener('selectstart', (event) => event.preventDefault(), {
+      signal: stop.signal,
+      capture: true,
+    });
+    for (const type of ['pointerup', 'pointercancel'])
+      addEventListener(type, () => stop.abort(), {
+        signal: stop.signal,
+        capture: true,
+      });
   });
 
   // A drag from the empty desktop draws the box.
@@ -186,6 +230,7 @@ export function createDesktopIcons(entries, open) {
         if (!drawn) {
           if (Math.hypot(to.x - from.x, to.y - from.y) < START) return;
           drawn = true;
+          getSelection()?.removeAllRanges();
           node.append(area);
         }
         const box = boxBetween(from, to);

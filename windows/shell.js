@@ -155,7 +155,8 @@ export function render(host, { config, open, close }) {
     say(`${prompt}${line}`);
     const word = line.trim().split(/\s+/)[0] ?? '';
     if (!word) return;
-    const name = ALIASES[word.toLowerCase()] ?? word.toLowerCase();
+    const lower = word.toLowerCase();
+    const name = Object.hasOwn(ALIASES, lower) ? ALIASES[lower] : lower;
     const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : null;
     if (command) command(line.trim().slice(word.length).trim());
     else
@@ -167,7 +168,9 @@ export function render(host, { config, open, close }) {
 
   /** @type {string[]} */
   const history = [];
+  /** How far back in the history the line is, and what was typed before going there. */
   let back = 0;
+  let draft = '';
   input.addEventListener('keydown', (event) => {
     if (event.isComposing) return;
     if (event.key === 'Enter') {
@@ -179,11 +182,15 @@ export function render(host, { config, open, close }) {
       run(line);
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
-      back = Math.min(
+      const to = Math.min(
         history.length,
         Math.max(0, back + (event.key === 'ArrowUp' ? 1 : -1)),
       );
-      input.value = back ? history[history.length - back] : '';
+      // Nowhere further to go: the line stays as it is.
+      if (to === back) return;
+      if (back === 0) draft = input.value;
+      back = to;
+      input.value = back ? history[history.length - back] : draft;
     } else if (event.key === 'Escape' && input.value) {
       // A line being typed goes first; on an empty line Escape closes the window, as it does any other.
       event.preventDefault();
@@ -197,5 +204,7 @@ export function render(host, { config, open, close }) {
   });
 
   say(`${config.name} shell. Type help to see what it knows.`, '');
-  input.focus({ preventScroll: true });
+  // The line takes the focus only while this window still has it: another window opened meanwhile keeps its own.
+  if (host.closest('.window')?.contains(document.activeElement))
+    input.focus({ preventScroll: true });
 }

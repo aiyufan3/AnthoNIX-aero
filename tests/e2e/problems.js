@@ -13,9 +13,15 @@ export const test = /** @type {typeof base.extend<{ problems: string[] }>} */ (
           problems.push(message.text());
       });
       page.on('pageerror', (error) => problems.push(String(error)));
-      page.on('requestfailed', (request) =>
-        problems.push(`failed ${request.url()}`),
-      );
+      page.on('requestfailed', (request) => {
+        // Leaving a page cuts off a sound that was still loading; that is no fault of the page.
+        if (
+          request.resourceType() === 'media' &&
+          /abort|cancel/i.test(request.failure()?.errorText ?? '')
+        )
+          return;
+        problems.push(`failed ${request.url()}`);
+      });
       page.on('response', (response) => {
         if (response.status() >= 400)
           problems.push(`${response.status()} ${response.url()}`);
