@@ -127,12 +127,41 @@ document.addEventListener('keydown', (event) => {
   if (id && !event.defaultPrevented) closeWindow(id);
 });
 
+/** A link such as #projects opens that window, for people who share one and for programs that follow one. */
+function follow() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (config.windows.some((entry) => entry.id === id)) openWindow(id);
+}
+
 const layer = document.getElementById('startup');
-// The keyboard goes on from the first icon; after a mouse or a finger nothing needs the focus, or its ring.
-if (layer)
-  void startup(layer, config).then((byKeys) => {
+const ready = (layer ? startup(layer, config) : Promise.resolve(false)).then(
+  (byKeys) => {
+    // The keyboard goes on from the first icon; after a mouse or a finger nothing needs the focus, or its ring.
     if (byKeys)
       /** @type {HTMLElement | null} */ (desktop.querySelector('.icon'))?.focus(
-        { preventScroll: true },
+        {
+          preventScroll: true,
+        },
       );
-  });
+    follow();
+    addEventListener('hashchange', follow);
+  },
+);
+
+// For programs and AI agents that drive the page: what a visitor can do, by name. `ready` settles once the
+// startup screen has gone; Escape makes it go at once.
+Object.assign(window, {
+  aero: Object.freeze({
+    windows: () =>
+      config.windows.map(({ id, title }) => ({
+        id,
+        title,
+        open: open.has(id),
+      })),
+    /** @param {string} id */
+    open: (id) => openWindow(id),
+    /** @param {string} id */
+    close: (id) => closeWindow(id),
+    ready,
+  }),
+});
