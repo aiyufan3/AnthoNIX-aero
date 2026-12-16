@@ -25,8 +25,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 2.8em;
+  height: 2.8em;
   border-radius: 50%;
   background: radial-gradient(
     circle at 50% 28%,
@@ -58,6 +58,13 @@
 .window-body a {
   color: #0a58a8;
   text-underline-offset: 2px;
+}
+
+/* A link to another site opens a new tab; the arrow says so, and screen readers hear it in words. */
+.window-body a[target='_blank']::after {
+  margin-left: 0.15em;
+  font-size: 0.8em;
+  content: '↗' / '';
 }
 
 .links {

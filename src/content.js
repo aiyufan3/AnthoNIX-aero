@@ -32,7 +32,7 @@ const KINDS = {
   date: [
     (/** @type {unknown} */ v) =>
       typeof v === 'string' &&
-      /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+      /^(19|2\d)\d{2}-\d{2}-\d{2}$/.test(v) &&
       !Number.isNaN(Date.parse(v)) &&
       new Date(v).toISOString().startsWith(v),
     'must be a date such as "2026-12-16"',
@@ -60,13 +60,13 @@ function shapeProblems(file, where, value, fields, elsewhere = []) {
     `${file}: ${parts.length ? `${parts.join(', ')}: ` : ''}${text}`;
   if (!isRecord(value)) return [say(where, 'must be an object')];
   const problems = Object.keys(value)
-    .filter((name) => !(name in fields) && !elsewhere.includes(name))
+    .filter((name) => !Object.hasOwn(fields, name) && !elsewhere.includes(name))
     .map((name) => say([...where, name], 'is not a known field'));
   for (const [name, spec] of Object.entries(fields)) {
     const optional = spec.endsWith('?');
     const [fits, wrong] =
       KINDS[/** @type {keyof typeof KINDS} */ (spec.replace('?', ''))];
-    if (!(name in value)) {
+    if (!Object.hasOwn(value, name)) {
       if (!optional) problems.push(say([...where, name], 'is missing'));
     } else if (!(/** @type {(v: unknown) => boolean} */ (fits)(value[name])))
       problems.push(say([...where, name], /** @type {string} */ (wrong)));
@@ -99,7 +99,7 @@ export function personProblems(person) {
       fictional: 'flag',
       name: 'text',
       role: 'text',
-      place: 'text',
+      place: 'text?',
       about: 'paragraphs',
     },
     ['links'],
@@ -152,32 +152,50 @@ export function fiction(person, what) {
 }
 
 /**
- * An address opens in a tab of its own, and the page it opens learns nothing about this one.
+ * A link. One to another site opens in a tab of its own, says so to a screen reader, and tells the page it opens
+ * nothing about this one; a mail link opens the mail program.
  * @param {string} href
- * @returns {Record<string, string>}
+ * @param {string} text
  */
-export const linkTo = (href) =>
-  href.startsWith('mailto:')
-    ? { href }
-    : { href, target: '_blank', rel: 'noopener noreferrer' };
+export function anchor(href, text) {
+  if (/^mailto:/i.test(href)) return el('a', { href }, text);
+  return el(
+    'a',
+    { href, target: '_blank', rel: 'noopener noreferrer' },
+    text,
+    el('span', { class: 'visually-hidden' }, ' (opens in a new tab)'),
+  );
+}
 
 /** @param {import('./types.js').Link[]} list */
 export const links = (list) =>
   el(
     'ul',
     { class: 'links' },
-    ...list.map(({ label, href }) =>
-      el('li', {}, el('a', linkTo(href), label)),
-    ),
+    ...list.map(({ label, href }) => el('li', {}, anchor(href, label))),
   );
 
-/** The first letter of the first and the last word. @param {string} name */
+/**
+ * The first letter of the first and of the last word that has a letter in it, as a reader sees a letter: an
+ * accented one stays whole, and an emoji is passed over.
+ * @param {string} name
+ */
 export function initials(name) {
-  const words = name.trim().split(/\s+/);
-  return [words[0], words.length > 1 ? words.at(-1) : '']
-    .map((word) => [...(word ?? '')][0] ?? '')
+  const letters = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  const words = name
+    .normalize('NFC')
+    .trim()
+    .split(/\s+/)
+    .filter((word) => /\p{L}/u.test(word));
+  return (words.length > 1 ? [words[0], words.at(-1)] : words)
+    .map(
+      (word) =>
+        [...letters.segment(/** @type {string} */ (word))].find(({ segment }) =>
+          /\p{L}/u.test(segment),
+        )?.segment ?? '',
+    )
     .join('')
-    .toUpperCase();
+    .toLocaleUpperCase();
 }
 
 /** A day, written the way the page's language writes it. @param {string} date @param {string} lang */
