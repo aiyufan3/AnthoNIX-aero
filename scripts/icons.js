@@ -8,6 +8,7 @@ import { dirname, extname, join, posix, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
+import { configProblems } from './lib/config.js';
 import { ICO, STAMP, TOUCH, fingerprint, ico } from './lib/icons.js';
 
 const root = resolve(import.meta.dirname, '..');
@@ -19,6 +20,14 @@ const { values } = parseArgs({
 /** @type {import('../src/types.js').Config} */
 const config = (await import(pathToFileURL(resolve(values.config)).href))
   .default;
+
+const problems = await configProblems(config, root);
+if (problems.length) {
+  console.error(
+    `The configuration is not right yet:\n  ${problems.join('\n  ')}`,
+  );
+  process.exit(1);
+}
 
 const TYPES = {
   '.svg': 'image/svg+xml',

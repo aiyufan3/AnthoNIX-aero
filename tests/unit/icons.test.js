@@ -27,6 +27,12 @@ test('the icons count only while the logo is the one they were made from', () =>
     ico: 'art/favicon.ico',
     touch: 'art/apple-touch-icon.png',
   });
+  write('mark.svg', '<svg/>');
+  assert.equal(
+    iconsFor(root, 'art/mark.svg'),
+    null,
+    'the same picture under another name',
+  );
   write('logo.svg', '<svg></svg>');
   assert.equal(iconsFor(root, 'art/logo.svg'), null, 'another logo');
   write('logo.svg', '<svg/>');
@@ -38,6 +44,7 @@ test('the icons of the repository were made from its logo', () => {
   assert.notEqual(
     iconsFor(join(import.meta.dirname, '../..'), 'brand/logo.svg'),
     null,
+    'brand/logo.svg has changed since its icons were made: run npm run icons',
   );
 });
 
@@ -54,6 +61,8 @@ test('an .ico holds each picture with its size, where its head says', () => {
   images.forEach(({ size, png }, i) => {
     const at = 6 + 16 * i;
     assert.equal(file.readUInt8(at), size < 256 ? size : 0);
+    assert.equal(file.readUInt8(at + 1), size < 256 ? size : 0);
+    assert.equal(file.readUInt16LE(at + 4), 1, 'planes');
     assert.equal(file.readUInt16LE(at + 6), 32);
     const length = file.readUInt32LE(at + 8);
     const offset = file.readUInt32LE(at + 12);

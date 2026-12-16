@@ -247,7 +247,7 @@
   }
 }
 
-/* Without movement: the first bubbles wait under the orb and the rest stay away. */
+/* Without movement: the first bubbles wait under the logo and the rest stay away. */
 @media (prefers-reduced-motion: reduce) {
   .startup .bubble,
   .startup .startup-glint::after {
@@ -262,5 +262,9 @@
 @media (forced-colors: active) {
   .startup-enter {
     border: 1px solid CanvasText;
+  }
+
+  .startup-logo img {
+    filter: none;
   }
 }

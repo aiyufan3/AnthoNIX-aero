@@ -147,7 +147,7 @@ test('the icons made from the logo go with the site, and none made from another'
     assert.ok(existsSync(join(out, 'pictures/apple-touch-icon.png')));
     assert.match(
       page(),
-      /<link rel="icon" href="pictures\/favicon.ico" sizes="16x16 32x32 48x48" \/>\s*<link rel="apple-touch-icon" href="pictures\/apple-touch-icon.png" \/>\s*<link rel="icon" href="pictures\/logo.svg" type="image\/svg\+xml" \/>/,
+      /<link rel="icon" href="pictures\/favicon.ico" sizes="32x32" \/>\s*<link rel="apple-touch-icon" href="pictures\/apple-touch-icon.png" \/>\s*<link rel="icon" href="pictures\/logo.svg" type="image\/svg\+xml" \/>/,
     );
 
     writeFileSync(join(pictures, 'logo.svg'), `${logo}<!-- changed -->`);

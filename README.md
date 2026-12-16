@@ -42,7 +42,8 @@ without waiting.
 
 The logo is also the page's icon. A browser that shows no SVG icon in its tabs,
 and a phone's home screen, need small pictures made from it: after changing the
-logo, run `npx playwright install chromium` once and then `npm run icons`.
+logo, run `npm install` and `npx playwright install chromium` once, and then
+`npm run icons`.
 Until you do, the build leaves out the old ones and the page shows the logo
 alone.
 

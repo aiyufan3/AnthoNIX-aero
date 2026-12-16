@@ -1,5 +1,5 @@
 // Writes index.html from src/page.html, with the configuration in its head and in its text, and theme.css with its
-// tint and wallpaper, so that the first picture the page draws has them already.
+// tint, its wallpaper and the shape of its logo, so that the first picture the page draws has them already.
 import { readFile, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { iconsFor } from '../lib/icons.js';
@@ -43,11 +43,11 @@ export async function run({ root, out, config }) {
       ? '<button type="button" class="startup-enter">Enter</button>'
       : '',
   };
-  // The small ones first: a browser that can show the logo itself takes the last that it can.
+  // The .ico says it is 32 pixels across, so that a browser that can draw the logo itself at any size prefers that.
   const icons = iconsFor(root, config.logo);
   values.icons = icons
     ? [
-        `<link rel="icon" href="${escapeHtml(encodeURI(icons.ico))}" sizes="16x16 32x32 48x48" />`,
+        `<link rel="icon" href="${escapeHtml(encodeURI(icons.ico))}" sizes="32x32" />`,
         `<link rel="apple-touch-icon" href="${escapeHtml(encodeURI(icons.touch))}" />`,
       ].join('\n    ')
     : '';
@@ -57,7 +57,8 @@ export async function run({ root, out, config }) {
       throw new Error(`src/page.html asks for an unknown {{${key}}}`);
     return values[key];
   });
-  await writeFile(join(out, 'index.html'), page);
+  // A value that is left empty leaves no empty line behind.
+  await writeFile(join(out, 'index.html'), page.replace(/\n[ \t]*(?=\n)/g, ''));
   // The configuration check allows only "#" and hex digits in the tint, and a plain path for the wallpaper.
   await writeFile(
     join(out, 'theme.css'),
