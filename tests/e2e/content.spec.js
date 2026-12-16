@@ -12,6 +12,12 @@ import { copyProject } from '../site/make.js';
 import { arrive, expect, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
+
+/** A link by its whole name: the words, and for one that opens a new tab, what it says about that. @param {string} label */
+const named = (label) =>
+  new RegExp(
+    `^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\(opens in a new tab\\))?$`,
+  );
 /** @typedef {import('@playwright/test').Locator} Locator */
 
 /** @param {Page} page @param {string} id */
@@ -65,13 +71,24 @@ test('About shows the person, says when they are made up, and opens links safely
     'aria-hidden',
     'true',
   );
+  // It grows with the text around it: twice the letters, twice the circle.
+  expect(
+    await body.locator('.monogram').evaluate((node) => {
+      const before = node.getBoundingClientRect().width;
+      const size = parseFloat(getComputedStyle(node).fontSize);
+      /** @type {HTMLElement} */ (node).style.fontSize = `${size * 2}px`;
+      const after = node.getBoundingClientRect().width;
+      /** @type {HTMLElement} */ (node).style.fontSize = '';
+      return after / before;
+    }),
+  ).toBeCloseTo(2, 1);
   await expect(body.locator('.notice')).toHaveCount(person.fictional ? 1 : 0);
   await expect(body.locator('> p:not(.notice)')).toHaveText(person.about);
   await expect(body.getByRole('heading', { name: 'Elsewhere' })).toHaveCount(
     person.links.length ? 1 : 0,
   );
   for (const { label, href } of person.links)
-    await opensSafely(body.getByRole('link', { name: label }), href);
+    await opensSafely(body.getByRole('link', { name: named(label) }), href);
 });
 
 test('Projects and Notes show every entry, newest first, and say when they are made up', async ({
@@ -86,8 +103,13 @@ test('Projects and Notes show every entry, newest first, and say when they are m
   );
   await expect(cards.locator('.card h3')).toHaveCount(newestProjects.length);
   await expect(cards.locator('.notice')).toHaveCount(person.fictional ? 1 : 0);
+  // Lists stay lists for a screen reader, though they are drawn without bullets.
+  await expect(cards.locator('ul.cards')).toHaveAttribute('role', 'list');
+  for (const tags of await cards.locator('ul.tags').all())
+    await expect(tags).toHaveAttribute('role', 'list');
   for (const { title, href } of newestProjects)
-    if (href) await opensSafely(cards.getByRole('link', { name: title }), href);
+    if (href)
+      await opensSafely(cards.getByRole('link', { name: named(title) }), href);
   await hide(page, 'projects');
   const writing = await show(page, 'notes');
   const newest = notes.toSorted((a, b) => b.date.localeCompare(a.date));
@@ -106,8 +128,7 @@ test('Projects and Notes show every entry, newest first, and say when they are m
 
 test('a new project or note is one entry, a real person is not called made up, and long words stay inside', async ({
   page,
-}, info) => {
-  test.skip(info.project.name !== 'desktop', 'one build is enough');
+}) => {
   const project = copyProject();
   const long = 'Lighthouse'.repeat(12);
   try {
@@ -135,7 +156,8 @@ test('a new project or note is one entry, a real person is not called made up, a
       personFile,
       readFileSync(personFile, 'utf8')
         .replace('fictional: true', 'fictional: false')
-        .replace(/links: \[[^\]]*\]/s, 'links: []'),
+        .replace(/links: \[[^\]]*\]/s, 'links: []')
+        .replace(/\n\s*place: '[^']*',/, ''),
     );
     const built = spawnSync('node', ['scripts/build.js'], {
       cwd: project,
@@ -153,7 +175,7 @@ test('a new project or note is one entry, a real person is not called made up, a
       await arrive(page, `http://127.0.0.1:${port}/`);
       const welcome = await show(page, 'welcome');
       await expect(welcome).toContainText(`It belongs to ${person.name}.`);
-      await expect(welcome).not.toContainText('made up');
+      await expect(welcome).not.toContainText(/made[ -]up/);
       await hide(page, 'welcome');
       const cards = await show(page, 'projects');
       await expect(cards.locator('.card h3').first()).toHaveText(long);
@@ -164,6 +186,8 @@ test('a new project or note is one entry, a real person is not called made up, a
       await expect(
         about.getByRole('heading', { name: 'Elsewhere' }),
       ).toHaveCount(0);
+      // Without a place, the line under the name is the role alone.
+      await expect(about.locator('.profile .meta')).toHaveText(person.role);
       await hide(page, 'about');
       const writing = await show(page, 'notes');
       await expect(writing.locator('.note h3').first()).toHaveText(

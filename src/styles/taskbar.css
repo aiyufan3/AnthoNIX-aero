@@ -212,6 +212,14 @@
   background: #e3f1fb;
 }
 
+/* A finger needs a larger place to press. */
+@media (pointer: coarse) {
+  .calendar-step {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 .calendar-grid {
   width: 100%;
   border-collapse: collapse;
@@ -233,7 +241,7 @@
 }
 
 .calendar-grid td.other {
-  color: #9aaebe;
+  color: #6c8396;
 }
 
 .calendar-grid td[aria-current='date'] {

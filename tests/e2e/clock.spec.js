@@ -69,7 +69,18 @@ test('Escape closes it and gives the time the focus back, leaving the window beh
   await page.mouse.click(600, 300);
   await expect(page.locator('.clock-flyout')).toBeHidden();
   await page.locator('.clock').click();
+  await expect(page.locator('.clock-flyout')).toBeVisible();
   await page.locator('.clock').click();
+  await expect(page.locator('.clock-flyout')).toBeHidden();
+
+  // Tab past its last button closes it too.
+  await page.locator('.clock').click();
+  for (
+    let i = 0;
+    i < 4 && (await page.locator('.clock-flyout').isVisible());
+    i += 1
+  )
+    await page.keyboard.press('Tab');
   await expect(page.locator('.clock-flyout')).toBeHidden();
 });
 
@@ -81,4 +92,60 @@ test('it fits the screen it is on', async ({ page }) => {
     true,
   );
   expect(box && box.y >= 0).toBe(true);
+});
+
+test('the month always has six rows and a name, and a finger gets buttons large enough', async ({
+  page,
+  hasTouch,
+}) => {
+  await page.locator('.clock').click();
+  const grid = page.getByRole('table', { name: 'December 2026' });
+  await expect(grid.locator('tbody tr')).toHaveCount(6);
+  for (let i = 0; i < 10; i += 1) await page.keyboard.press('PageDown');
+  await expect(
+    page.getByRole('table', { name: 'October 2027' }).locator('tbody tr'),
+  ).toHaveCount(6);
+  if (hasTouch) {
+    const step = await page
+      .getByRole('button', { name: 'Next month' })
+      .boundingBox();
+    expect(step && step.width >= 44 && step.height >= 44).toBe(true);
+  }
+});
+
+test('while closed the time changes once a minute, while open every second', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const told = /** @type {{ times: number }} */ (
+      /** @type {unknown} */ (window)
+    );
+    told.times = 0;
+    const tell = Date.prototype.toLocaleTimeString;
+    /** @param {Intl.LocalesArgument} [locales] @param {Intl.DateTimeFormatOptions} [options] */
+    Date.prototype.toLocaleTimeString = function (locales, options) {
+      told.times += 1;
+      return tell.call(this, locales, options);
+    };
+  });
+  const times = () => page.evaluate(() => /** @type {any} */ (window).times);
+  await page.clock.runFor(10_000);
+  expect(await times()).toBeLessThanOrEqual(1);
+  await page.locator('.clock').click();
+  const before = await times();
+  await page.clock.runFor(10_000);
+  expect((await times()) - before).toBeGreaterThanOrEqual(15);
+});
+
+test('with less motion there is no second hand', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('.clock').click();
+  const shown = (/** @type {string} */ hand) =>
+    page
+      .locator(`.dial .${hand}`)
+      .evaluate((node) => getComputedStyle(node).display);
+  expect(await shown('minute')).not.toBe('none');
+  expect(await shown('second')).toBe('none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await shown('second')).not.toBe('none');
 });

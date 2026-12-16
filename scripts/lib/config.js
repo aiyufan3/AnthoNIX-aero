@@ -1,4 +1,5 @@
 // Checks a configuration and says what is wrong with it, field by field, before anything is built.
+import { realpathSync } from 'node:fs';
 import { isAbsolute, join, normalize, sep } from 'node:path';
 import { ICONS } from '../../src/icons.js';
 import { isFile, load } from './load.js';
@@ -141,7 +142,7 @@ async function windowProblems(windows, root) {
 
 /** Names a window may only use inside render, because only a page has them. */
 const PAGE =
-  /\b(?:document|window|navigator|location|localStorage|sessionStorage|matchMedia|getComputedStyle|requestAnimationFrame) is not defined/;
+  /\b(?:document|window|navigator|location|localStorage|sessionStorage|matchMedia|getComputedStyle|requestAnimationFrame|HTMLElement|customElements|Audio|Image) is not defined/;
 
 /**
  * @param {string} at
@@ -156,9 +157,11 @@ async function moduleProblems(at, id, root, said) {
   try {
     module = await load(join(root, path));
   } catch (error) {
-    const reason = (error instanceof Error ? error.message : String(error))
-      .split(`${root}${sep}`)
-      .join('');
+    // Paths inside the project are told from it, whichever way the system wrote its folder.
+    const reason = [realpathSync(root), root].reduce(
+      (text, folder) => text.split(`${folder}${sep}`).join(''),
+      error instanceof Error ? error.message : String(error),
+    );
     const other = /, in ([^,]+\.js)(?=, in line \d+$|$)/.exec(reason)?.[1];
     if (other && other.split(sep).join('/') !== path) {
       const line = `${other.split(sep).join('/')}: ${reason.replace(`, in ${other}`, '')}`;

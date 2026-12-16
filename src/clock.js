@@ -40,8 +40,9 @@ export function handsAt(now) {
 }
 
 /**
- * The days a month's page shows, in rows of seven, from the first day of the week that holds the 1st. Days of the
- * months before and after fill the rows.
+ * The days a month's page shows: six rows of seven, from the first day of the week that holds the 1st, as such
+ * calendars always showed, so that the page keeps its height from month to month. Days of the months before and
+ * after fill the rows.
  * @param {number} year
  * @param {number} month 0 for January.
  * @param {number} firstDay 0 for Sunday, 1 for Monday.
@@ -50,9 +51,7 @@ export function handsAt(now) {
 export function monthPage(year, month, firstDay) {
   const first = new Date(year, month, 1);
   const lead = (first.getDay() - firstDay + 7) % 7;
-  const last = new Date(year, month + 1, 0).getDate();
-  const rows = Math.ceil((lead + last) / 7);
-  return Array.from({ length: rows }, (_, row) =>
+  return Array.from({ length: 6 }, (_, row) =>
     Array.from(
       { length: 7 },
       (_, column) => new Date(year, month, 1 - lead + row * 7 + column),
@@ -60,14 +59,19 @@ export function monthPage(year, month, firstDay) {
   );
 }
 
-/** The first day of the week where the language is spoken: 0 for Sunday, 1 for Monday. @param {string} lang */
-function weekStart(lang) {
+/**
+ * The first day of the week where the language is spoken, counted as Date counts days: 0 for Sunday, 1 for
+ * Monday, 6 for Saturday. Sunday where the browser cannot say.
+ * @param {string} lang
+ */
+export function weekStart(lang) {
   try {
     const locale =
       /** @type {Intl.Locale & { getWeekInfo?: () => { firstDay: number }, weekInfo?: { firstDay: number } }} */ (
         new Intl.Locale(lang)
       );
-    return (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay === 1 ? 1 : 0;
+    const first = (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay;
+    return typeof first === 'number' ? first % 7 : 0;
   } catch {
     return 0;
   }
@@ -95,7 +99,11 @@ export function createClock(config) {
     time,
   );
   const heading = el('h2', { class: 'flyout-date', id: 'clock-date' });
-  const title = el('p', { class: 'calendar-month', 'aria-live': 'polite' });
+  const title = el('p', {
+    class: 'calendar-month',
+    id: 'calendar-month',
+    'aria-live': 'polite',
+  });
   const back = el(
     'button',
     { class: 'calendar-step', type: 'button', 'aria-label': 'Previous month' },
@@ -106,7 +114,10 @@ export function createClock(config) {
     { class: 'calendar-step', type: 'button', 'aria-label': 'Next month' },
     '›',
   );
-  const grid = el('table', { class: 'calendar-grid' });
+  const grid = el('table', {
+    class: 'calendar-grid',
+    'aria-labelledby': 'calendar-month',
+  });
   const face = el('span', { class: 'dial', 'aria-hidden': 'true' });
   // The only markup that is not built element by element: the project's own drawing.
   face.innerHTML = FACE;
@@ -197,10 +208,21 @@ export function createClock(config) {
   on.addEventListener('click', () => drawMonth(shown.year, shown.month + 1));
 
   let ticking = 0;
+  let today = new Date();
   /** The time on the button, every minute; with the face open, everything, every second. */
   function tick() {
     clearTimeout(ticking);
     const now = new Date();
+    // Past midnight, today is another day: the page shows its month, or marks it where it is.
+    if (!flyout.hidden && !sameDay(now, today)) {
+      const onToday =
+        shown.year === today.getFullYear() && shown.month === today.getMonth();
+      drawMonth(
+        onToday ? now.getFullYear() : shown.year,
+        onToday ? now.getMonth() : shown.month,
+      );
+    }
+    today = now;
     time.textContent = now.toLocaleTimeString(lang, {
       hour: 'numeric',
       minute: '2-digit',

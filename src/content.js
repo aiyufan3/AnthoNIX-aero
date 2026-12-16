@@ -151,6 +151,9 @@ export function fiction(person, what) {
   return [el('p', { class: 'notice' }, text)];
 }
 
+/** Whether a link goes to another site, rather than to a mail program. @param {string} href */
+export const elsewhere = (href) => !/^mailto:/i.test(href);
+
 /**
  * A link. One to another site opens in a tab of its own, says so to a screen reader, and tells the page it opens
  * nothing about this one; a mail link opens the mail program.
@@ -158,7 +161,7 @@ export function fiction(person, what) {
  * @param {string} text
  */
 export function anchor(href, text) {
-  if (/^mailto:/i.test(href)) return el('a', { href }, text);
+  if (!elsewhere(href)) return el('a', { href }, text);
   return el(
     'a',
     { href, target: '_blank', rel: 'noopener noreferrer' },

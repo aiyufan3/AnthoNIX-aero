@@ -312,3 +312,31 @@ test('a harmless finding can be allowed, a private word cannot', () => {
   assert.equal(run.status, 1);
   assert.match(run.stdout, /: 1 found\n {2}a\.txt:2 {2}private word/);
 });
+
+test('an address meant to be public is allowed wherever it is, and no other', () => {
+  const mine = fakes['email address'];
+  const other = join2('someone', '@', 'other.test.io');
+  writeFileSync(join(repo, 'a.txt'), `${mine}\n`);
+  git('add', '.');
+  git('commit', '-qm', 'an address');
+  mkdirSync(join(repo, 'built'));
+  writeFileSync(
+    join(repo, 'built/page.txt'),
+    `write to ${mine.toUpperCase()}\n`,
+  );
+  assert.equal(scan('--history', '--dir', 'built').status, 1);
+  writeFileSync(
+    join(repo, 'scan-allow.txt'),
+    `# My own address, on purpose\nemail ${mine}\n`,
+  );
+  git('add', '.');
+  git('commit', '-qm', 'allow it');
+  assert.equal(scan('--history', '--dir', 'built').status, 0);
+  writeFileSync(join(repo, 'built/page.txt'), `${mine}\n${other}\n`);
+  const run = scan('--dir', 'built');
+  assert.equal(run.status, 1);
+  assert.match(
+    run.stdout,
+    /: 1 found\n {2}built\/page\.txt:2 {2}email address/,
+  );
+});

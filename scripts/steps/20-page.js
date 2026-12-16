@@ -3,6 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { iconsFor } from '../lib/icons.js';
+import { isFile } from '../lib/load.js';
 
 const TYPES = {
   '.svg': 'image/svg+xml',
@@ -51,6 +52,14 @@ export async function run({ root, out, config }) {
         `<link rel="apple-touch-icon" href="${escapeHtml(encodeURI(icons.touch))}" />`,
       ].join('\n    ')
     : '';
+  // A window's own styles, in windows/<id>.css.
+  values.styles = config.windows
+    .filter(({ id }) => isFile(root, `windows/${id}.css`))
+    .map(
+      ({ id }) =>
+        `<link rel="stylesheet" href="windows/${escapeHtml(id)}.css" />`,
+    )
+    .join('\n    ');
   const template = await readFile(join(root, 'src/page.html'), 'utf8');
   const page = template.replace(/\{\{(\w+)\}\}/g, (_, key) => {
     if (!(key in values))
