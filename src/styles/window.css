@@ -241,6 +241,7 @@
 
 .window-body {
   flex: 1 1 auto;
+  overflow-wrap: anywhere;
   overflow: auto;
   -webkit-user-select: text;
   user-select: text;

@@ -1,6 +1,9 @@
 // The first window: what this desktop is, and whose.
 import person from '../content/person.js';
+import { personProblems } from '../src/content.js';
 import { el } from '../src/dom.js';
+
+export const problems = () => personProblems(person);
 
 /** @type {import('../src/types.js').WindowModule['render']} */
 export function render(host, { config, open }) {
@@ -17,7 +20,7 @@ export function render(host, { config, open }) {
       'p',
       {},
       person.fictional
-        ? `It belongs to ${person.name}, who is made up, to show what it can hold.`
+        ? `It belongs to ${person.name}, a made-up person who shows what it can hold.`
         : `It belongs to ${person.name}.`,
     ),
   );

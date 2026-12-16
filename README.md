@@ -34,10 +34,16 @@ Then open the address it prints.
 ## Make it yours
 
 Change `aero.config.js`: the name, the texts, the tint, the pictures, the
-startup sound and the list of windows are all there. Then put yourself in
-`content/`: `person.js`, `projects.js` and `notes.js`, and set `fictional` to
-`false` there. A new project or note is one more entry in its file. A new window is one more entry in that list and
-one file in `windows/`.
+startup sound and the list of windows are all there. A new window is one more
+entry in that list of windows, and one file in `windows/`.
+
+Then put yourself in `content/`: `person.js`, `projects.js` and `notes.js`, and
+set `fictional` to `false` in `person.js`. A new project or note is one more
+entry in its file.
+
+The leak scan stops a real email address, so that none is published by mistake.
+To publish yours, run `npm run scan`, and put the line it prints into
+`scan-allow.txt`, under a line that starts with `#` and says why.
 
 `npm run build` checks these files and names the file, the entry and the field
 when something is wrong.

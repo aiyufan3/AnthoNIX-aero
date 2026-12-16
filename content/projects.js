@@ -23,7 +23,7 @@ export default [
     title: 'Fog Signal',
     year: 2024,
     summary:
-      'Forty interface sounds made from synthesised bells and water, free to use in any app.',
+      'Forty interface sounds, synthesised to sound like bells and water, free to use in any app.',
     tags: ['audio', 'open source'],
   },
   {
