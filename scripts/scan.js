@@ -4,7 +4,8 @@
 //   node scripts/scan.js --dir dist       and a built folder
 //   node scripts/scan.js --words list.txt and words of your own, one a line; keep that list out of the repository
 // A finding that turns out to be harmless goes into scan-allow.txt, as it is printed, under a "#" line that says
-// why. Private words cannot be allowed there.
+// why. An email address that is meant to be public goes there as "email you@example.org", and is then allowed
+// wherever it is: in the files, the history and the build. Private words cannot be allowed there.
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
@@ -39,12 +40,19 @@ if (values.words && words.length === 0)
 const allowFile = join(root, 'scan-allow.txt');
 /** The commit in front says only where a finding was seen last, so it does not count. @param {string} line */
 const withoutCommit = (line) => line.replace(/^[0-9a-f]{7} /, '');
+const allowList = existsSync(allowFile)
+  ? listIn(allowFile).filter((line) => !line.startsWith('#'))
+  : [];
+const PUBLISHED = /^email\s+(\S+@\S+)$/i;
+/** Addresses meant to be public, as "email you@example.org" lines. */
+const published = new Set(
+  allowList.flatMap((line) => {
+    const address = PUBLISHED.exec(line)?.[1];
+    return address ? [address.toLowerCase()] : [];
+  }),
+);
 const allowed = new Set(
-  existsSync(allowFile)
-    ? listIn(allowFile)
-        .filter((line) => !line.startsWith('#'))
-        .map(withoutCommit)
-    : [],
+  allowList.filter((line) => !PUBLISHED.test(line)).map(withoutCommit),
 );
 
 /** @param {string[]} args */
@@ -75,7 +83,7 @@ const hidden = new Map();
 
 /** @param {string} path */
 function checkName(path) {
-  const found = findLeaks('', path, words);
+  const found = findLeaks('', path, words, published);
   if (found.length && !hidden.has(path))
     hidden.set(path, `[hidden name ${hidden.size + 1}]`);
   add(found.map(({ rule }) => ({ where: path, rule: `${rule}, in the name` })));
@@ -131,8 +139,10 @@ for (const path of new Set(files)) {
   checkName(path);
   const full = join(root, path);
   const kind = lstatSync(full, { throwIfNoEntry: false });
-  if (kind?.isSymbolicLink()) add(findLeaks(path, readlinkSync(full), words));
-  else if (kind?.isFile()) add(findLeaks(path, readFileSync(full), words));
+  if (kind?.isSymbolicLink())
+    add(findLeaks(path, readlinkSync(full), words, published));
+  else if (kind?.isFile())
+    add(findLeaks(path, readFileSync(full), words, published));
   else continue;
   looked += 1;
 }
@@ -161,7 +171,7 @@ if (values.history) {
     const commit = id.slice(0, 7);
     const message = git(['log', '-1', '--format=%an%n%cn%n%B', id]).toString();
     add(
-      findLeaks('message', message, words),
+      findLeaks('message', message, words, published),
       `${commit} `,
       (rule, at) =>
         // People who signed a commit off chose to put their address there.
@@ -179,7 +189,7 @@ if (values.history) {
   }
   for (const path of paths.keys()) checkName(path);
   for (const [{ commit, path }, content] of contents(versions)) {
-    add(findLeaks(path, content, words), `${commit} `);
+    add(findLeaks(path, content, words, published), `${commit} `);
     // A picture that has left the project is accounted for by the register it was in.
     if (path === 'media.json') known = { ...register(content), ...known };
   }
@@ -190,7 +200,7 @@ if (values.history) {
     '--format=%(refname:short)%0a%(if:equals=tag)%(objecttype)%(then)%(contents)%(end)%00',
   ]).filter((text) => text.trim());
   refs.forEach((text, index) =>
-    add(findLeaks(`branch or tag ${index + 1}`, text.trim(), words)),
+    add(findLeaks(`branch or tag ${index + 1}`, text.trim(), words, published)),
   );
   covered.push(
     `${commits.length} commits with ${versions.size} versions of files`,
@@ -206,7 +216,7 @@ if (values.dir) {
   for (const path of built) {
     checkName(path);
     add(
-      findLeaks(path, readFileSync(join(dir, path)), words),
+      findLeaks(path, readFileSync(join(dir, path)), words, published),
       `${values.dir}/`,
     );
   }

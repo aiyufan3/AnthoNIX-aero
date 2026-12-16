@@ -1,7 +1,7 @@
 // The person this desktop belongs to. The one that comes with it is made up: put yourself here, and set
 // `fictional` to false so that the windows stop saying so. `npm run build` names any field that is wrong.
-// `place` may be left out. A real email address stops the leak scan until you allow it: `npm run scan` prints a
-// line for it, which goes into scan-allow.txt under a line that starts with # and says why.
+// `place` may be left out. A real email address stops the leak scan until you allow it with a line such as
+// "email you@example.org", with your own address, in scan-allow.txt.
 
 /** @type {import('../src/types.js').Person} */
 export default {

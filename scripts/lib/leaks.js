@@ -138,8 +138,9 @@ const plain = (text) =>
  * @param {string | Buffer} content
  * @param {readonly string[]} [words] A private list: matched anywhere in the text.
  * @returns {Finding[]}
+ * @param {Set<string>} [published] Email addresses the owner chose to publish, in lower case.
  */
-export function findLeaks(where, content, words = []) {
+export function findLeaks(where, content, words = [], published = new Set()) {
   let strictOnly = false;
   if (Buffer.isBuffer(content)) {
     strictOnly = content.includes(0);
@@ -157,7 +158,10 @@ export function findLeaks(where, content, words = []) {
       for (const [match] of line.matchAll(
         new RegExp(pattern, `${pattern.flags}g`),
       ))
-        if (!allow?.test(match)) {
+        if (
+          !allow?.test(match) &&
+          !(rule === 'email address' && published.has(match.toLowerCase()))
+        ) {
           found.push({ where: at, rule });
           break;
         }

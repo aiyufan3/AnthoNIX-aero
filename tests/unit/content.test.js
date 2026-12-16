@@ -7,6 +7,7 @@ import notes from '../../content/notes.js';
 import person from '../../content/person.js';
 import projects from '../../content/projects.js';
 import {
+  elsewhere,
   initials,
   noteProblems,
   personProblems,
@@ -182,4 +183,114 @@ test('a check that fails is said to have failed, not that its window does not lo
     run.stderr,
     /windows\/notes\.js: checking its content failed: on purpose/,
   );
+});
+
+test('a mail link stays in the page whatever its case; any other opens elsewhere', () => {
+  assert.equal(elsewhere('mailto:a@example.com'), false);
+  assert.equal(elsewhere('MAILTO:a@example.com'), false);
+  assert.equal(elsewhere('https://example.com/'), true);
+});
+
+/** The project with one window only, and a person with no name. @param {string} id */
+function buildWithOnly(id) {
+  const copy = copyProject();
+  made.push(copy);
+  const config = join(copy, 'aero.config.js');
+  writeFileSync(
+    config,
+    readFileSync(config, 'utf8').replace(
+      /windows: \[[\s\S]*?\n {2}\],/,
+      `windows: [{ id: '${id}', title: 'Only', icon: 'window' }],`,
+    ),
+  );
+  writeFileSync(
+    join(copy, 'content/person.js'),
+    `export default ${JSON.stringify({ ...someone, name: '' })};`,
+  );
+  return spawnSync('node', ['scripts/build.js'], {
+    cwd: copy,
+    encoding: 'utf8',
+  });
+}
+
+test('each window that names the person checks the person itself', () => {
+  for (const id of ['welcome', 'about', 'projects', 'notes']) {
+    const run = buildWithOnly(id);
+    assert.equal(run.status, 1, id);
+    assert.match(
+      run.stderr,
+      /content\/person\.js: name: must be some text/,
+      id,
+    );
+  }
+});
+
+test('a mistake that shows only when a file runs, and a missing export, are named once in that file', () => {
+  for (const [broken, said] of [
+    [
+      'export default { fictional: flase };',
+      /\n {2}content\/person\.js: flase is not defined, in line 1\n/,
+    ],
+    [
+      'export const person = {};',
+      /\n {2}content\/person\.js: .*does not provide an export named 'default'/,
+    ],
+  ]) {
+    const text = buildWith({
+      'content/person.js': /** @type {string} */ (broken),
+    });
+    assert.match(text, /** @type {RegExp} */ (said));
+    assert.equal(
+      text.split('\n').filter((line) => line.includes('content/person.js'))
+        .length,
+      1,
+      String(broken),
+    );
+    assert.doesNotMatch(text, /inside render|aero\.config\.js/);
+  }
+});
+
+test('a broken file of the desktop is named as itself, and the lines of the configuration carry its name', () => {
+  const copy = copyProject();
+  made.push(copy);
+  writeFileSync(join(copy, 'src/broken.js'), 'export const x = ;');
+  const config = join(copy, 'aero.config.js');
+  const welcome = join(copy, 'windows/welcome.js');
+  writeFileSync(
+    welcome,
+    `import '../src/broken.js';\n${readFileSync(welcome, 'utf8')}`,
+  );
+  const run = spawnSync('node', ['scripts/build.js'], {
+    cwd: copy,
+    encoding: 'utf8',
+  });
+  assert.match(run.stderr, /\n {2}src\/broken\.js: .*in line 1\n/);
+  writeFileSync(
+    config,
+    readFileSync(config, 'utf8').replace(/tint: '[^']*'/, "tint: 'blue'"),
+  );
+  const wrong = spawnSync('node', ['scripts/build.js'], {
+    cwd: copy,
+    encoding: 'utf8',
+  });
+  assert.match(wrong.stderr, /\n {2}aero\.config\.js: tint: /);
+});
+
+test('the page hint is given only when a window uses the page too early', () => {
+  const copy = copyProject();
+  made.push(copy);
+  const welcome = join(copy, 'windows/welcome.js');
+  const original = readFileSync(welcome, 'utf8');
+  for (const [first, hint] of [
+    ['notDefinedAnywhere();', false],
+    ['class Card extends HTMLElement {}', true],
+  ]) {
+    writeFileSync(welcome, `${first}\n${original}`);
+    const run = spawnSync('node', ['scripts/build.js'], {
+      cwd: copy,
+      encoding: 'utf8',
+    });
+    assert.equal(run.status, 1);
+    assert.equal(/inside render/.test(run.stderr), hint, String(first));
+  }
 });

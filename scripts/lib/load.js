@@ -41,8 +41,30 @@ export async function load(file) {
     return await import(pathToFileURL(file).href);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    if (!(error instanceof SyntaxError))
-      throw new Error(reason, { cause: error });
+    if (!(error instanceof SyntaxError)) {
+      // A mistake that shows only when a file runs is named by the place it ran in, the first in the stack.
+      const place = /file:\/\/[^\s)]+?\.js:(\d+):\d+/.exec(
+        error instanceof Error ? (error.stack ?? '') : '',
+      );
+      const path = place && fileURLToPath(place[0].replace(/:\d+:\d+$/, ''));
+      throw new Error(
+        path ? `${reason}, in ${path}, in line ${place[1]}` : reason,
+        { cause: error },
+      );
+    }
+    // A file that another imports and that lacks what it asks for: named by the import that asked.
+    const asked = /The requested module '([^']+)' does not provide/.exec(
+      reason,
+    );
+    const lacking =
+      asked &&
+      importsOf(file).find(
+        ({ name, url }) => name === asked[1] && url.startsWith('file:'),
+      );
+    if (lacking)
+      throw new Error(`${reason}, in ${fileURLToPath(lacking.url)}`, {
+        cause: error,
+      });
     // A file that cannot be read as code does not say which one it is, nor where. Node's own check does.
     const files = importsOf(file)
       .filter(({ url }) => url.endsWith('.js') && url.startsWith('file:'))
