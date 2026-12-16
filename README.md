@@ -11,8 +11,8 @@ work; a startup screen, more windows and an assistant come next.
 You need [Node.js](https://nodejs.org) 22.15 or later and nothing else.
 
 ```bash
-git clone https://github.com/aiyufan3/Anthonix-aero.git
-cd Anthonix-aero
+git clone https://github.com/aiyufan3/AnthoNIX-aero.git
+cd AnthoNIX-aero
 npm start
 ```
 
