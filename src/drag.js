@@ -12,10 +12,13 @@ const START = 4;
 /**
  * @param {HTMLElement} handle
  * @param {(press: PointerEvent) => Drag} begin Runs once the pointer has really moved.
+ * @returns {() => void} Cancels what is going on, if anything is.
  */
 export function onDrag(handle, begin) {
+  let cancel = () => {};
   handle.addEventListener('pointerdown', (press) => {
-    if (press.button !== 0 || !press.isPrimary) return;
+    // On a Mac, Ctrl makes it a right click, and nobody says when that ends.
+    if (press.button !== 0 || press.ctrlKey || !press.isPrimary) return;
     if (press.target instanceof Element && press.target.closest('button'))
       return;
     /** @type {Drag | null} */
@@ -25,13 +28,19 @@ export function onDrag(handle, begin) {
 
     /** @param {boolean} done */
     const finish = (done) => {
+      if (signal.aborted) return;
       stop.abort();
       handle.removeAttribute('data-dragging');
       drag?.end(done);
     };
-    /** @param {PointerEvent} event */
-    const move = (event) => {
-      if (event.pointerId !== press.pointerId) return;
+    cancel();
+    cancel = () => finish(false);
+    /** Other fingers may come and go on the same bar. @param {(event: PointerEvent) => void} then */
+    const mine = (then) => (/** @type {PointerEvent} */ event) => {
+      if (event.pointerId === press.pointerId) then(event);
+    };
+    const move = mine((event) => {
+      if (event.buttons === 0) return finish(true);
       const by = {
         x: event.clientX - press.clientX,
         y: event.clientY - press.clientY,
@@ -42,28 +51,33 @@ export function onDrag(handle, begin) {
         drag = begin(press);
       }
       drag.move(by, event);
-    };
+    });
 
     handle.setPointerCapture(press.pointerId);
     handle.addEventListener('pointermove', move, { signal });
-    handle.addEventListener(
-      'pointerup',
-      (event) => event.pointerId === press.pointerId && finish(true),
-      { signal },
-    );
-    handle.addEventListener('pointercancel', () => finish(false), { signal });
-    handle.addEventListener('lostpointercapture', () => finish(false), {
+    const drop = mine(() => finish(true));
+    const lose = mine(() => finish(false));
+    // Safari would select the text that the pointer passes on its way.
+    addEventListener('selectstart', (event) => event.preventDefault(), {
       signal,
+      capture: true,
     });
+    handle.addEventListener('pointerup', drop, { signal });
+    handle.addEventListener('pointercancel', lose, { signal });
+    handle.addEventListener('lostpointercapture', lose, { signal });
     addEventListener(
       'keydown',
       (event) => {
-        if (event.key !== 'Escape' || !drag) return;
-        event.preventDefault();
-        event.stopPropagation();
+        if (event.key !== 'Escape') return;
+        // Nothing has moved yet: the key means what it always means.
+        if (drag) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
         finish(false);
       },
       { signal, capture: true },
     );
   });
+  return () => cancel();
 }

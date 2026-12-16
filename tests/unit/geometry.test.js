@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   SMALLEST,
+  bringInside,
   cascade,
+  dragOut,
+  edgesAt,
   keepInReach,
   nextSheet,
-  pullAway,
   resize,
   sheetAt,
   sheetHeight,
@@ -41,7 +43,7 @@ test('a window can always be taken hold of again', () => {
     [-5000, 5000],
   ]) {
     const kept = keepInReach({ ...rect, x, y }, area);
-    assert.ok(kept.x + kept.w >= 80 && kept.x <= area.w - 80);
+    assert.ok(kept.x + kept.w >= 200 && kept.x <= area.w - 80);
     assert.ok(kept.y >= 0 && kept.y <= area.h - 30);
   }
   assert.deepEqual(keepInReach(rect, area), rect);
@@ -82,13 +84,46 @@ test('the sides are offered at the edges, and fill the desktop between them', ()
   assert.equal(right.x, left.w);
 });
 
-test('a window that is pulled away from a side stays under the pointer', () => {
-  const pulled = pullAway({ w: 400, h: 300 }, zoneRect('full', area), {
-    x: 900,
-    y: 10,
+test('a window that is dragged out of a zone is held where it was, away from its buttons', () => {
+  const size = { w: 400, h: 300 };
+  const full = zoneRect('full', area);
+  assert.equal(dragOut(size, full, { x: 50, y: 10 }).x, 0);
+  assert.equal(dragOut(size, full, { x: 500, y: 10 }).x, 300);
+  const right = dragOut(size, full, { x: 850, y: 10 });
+  assert.equal(right.x + right.w - 850, 150);
+  assert.deepEqual([right.w, right.h], [400, 300]);
+});
+
+test('a smaller screen takes the whole window in', () => {
+  const small = { w: 768, h: 900 };
+  const wide = bringInside({ x: 212, y: 700, w: 700, h: 400 }, small);
+  assert.deepEqual(wide, { x: 68, y: 500, w: 700, h: 400 });
+  assert.deepEqual(bringInside({ x: 10, y: 10, w: 2000, h: 2000 }, small), {
+    x: 0,
+    y: 0,
+    ...small,
   });
-  assert.equal(pulled.w, 400);
-  assert.equal((900 - pulled.x) / 400, 0.9);
+});
+
+test('the rim knows its four edges and four corners', () => {
+  const size = { w: 400, h: 300 };
+  for (const [x, y, edges] of /** @type {[number, number, string][]} */ ([
+    [200, -3, 'n'],
+    [200, 302, 's'],
+    [-3, 150, 'w'],
+    [402, 150, 'e'],
+    [-3, 5, 'nw'],
+    [395, -3, 'ne'],
+    [402, 295, 'se'],
+    [10, 302, 'sw'],
+  ]))
+    assert.equal(edgesAt({ x, y }, size, 18), edges);
+});
+
+test('a low window can be sized without a jump', () => {
+  const low = { ...rect, h: 110 };
+  assert.equal(resize(low, 'se', { x: 16, y: 0 }, area).h, 110);
+  assert.equal(resize(low, 's', { x: 0, y: -10 }, area).h, 110);
 });
 
 test('a sheet rests at the nearest height, follows a flick, and leaves when it is pulled down', () => {

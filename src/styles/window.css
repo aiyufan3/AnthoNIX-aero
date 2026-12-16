@@ -56,7 +56,6 @@
   height: 36px;
   cursor: default;
   touch-action: none;
-  user-select: none;
 }
 
 .window-title {
@@ -181,80 +180,55 @@
   max-height: none;
 }
 
-/* Where a window is taken hold of to size it: a little over its edge, so that it is easy to hit. */
-.window-edge {
-  --grip: 9px;
+/* The frame that sizes a window: a ring that reaches a little over its edge. The hole in it, cut by the second
+   half of the outline, lets everything inside be pressed. */
+.window-rim {
+  --over: 6px;
+  --ring: 11px;
 
   position: absolute;
+  inset: calc(-1 * var(--over));
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 0,
+    var(--ring) var(--ring),
+    calc(100% - var(--ring)) var(--ring),
+    calc(100% - var(--ring)) calc(100% - var(--ring)),
+    var(--ring) calc(100% - var(--ring)),
+    var(--ring) var(--ring)
+  );
   touch-action: none;
-}
-
-.window-edge[data-edge='n'],
-.window-edge[data-edge='s'] {
-  right: 12px;
-  left: 12px;
-  height: var(--grip);
-  cursor: ns-resize;
-}
-
-.window-edge[data-edge='e'],
-.window-edge[data-edge='w'] {
-  top: 12px;
-  bottom: 12px;
-  width: var(--grip);
-  cursor: ew-resize;
-}
-
-.window-edge[data-edge*='n'] {
-  top: -5px;
-}
-
-.window-edge[data-edge*='s'] {
-  bottom: -5px;
-}
-
-.window-edge[data-edge*='e'] {
-  right: -5px;
-}
-
-.window-edge[data-edge*='w'] {
-  left: -5px;
-}
-
-.window-edge[data-edge='ne'],
-.window-edge[data-edge='nw'],
-.window-edge[data-edge='se'],
-.window-edge[data-edge='sw'] {
-  width: 16px;
-  height: 16px;
-  cursor: nwse-resize;
-}
-
-.window-edge[data-edge='ne'],
-.window-edge[data-edge='sw'] {
-  cursor: nesw-resize;
 }
 
 .window:is([data-zone='left'], [data-zone='right'], [data-zone='full']) {
   border-radius: 0;
 }
 
-.window[data-zone='full'] .window-edge {
+.window[data-zone='full'] .window-rim {
   display: none;
 }
 
 .window:focus-visible {
-  outline: 2px solid #fff;
+  outline: 3px solid #04427f;
   outline-offset: -3px;
 }
 
 .snap-preview {
   position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--w);
+  height: var(--h);
+  pointer-events: none;
   border: 1px solid rgb(255 255 255 / 80%);
   border-radius: 8px;
   background: rgb(190 235 255 / 38%);
   box-shadow: inset 0 0 24px rgb(255 255 255 / 60%);
-  animation: appear 140ms ease-out;
+  animation: appear 120ms ease-out 140ms backwards;
 }
 
 @keyframes appear {
@@ -267,6 +241,8 @@
 .window-body {
   flex: 1 1 auto;
   overflow: auto;
+  -webkit-user-select: text;
+  user-select: text;
   min-height: 0;
   padding: 18px 22px 22px;
   border: 1px solid rgb(2 34 70 / 60%);
@@ -344,21 +320,9 @@
     width: 48px;
   }
 
-  .window-edge {
-    --grip: 16px;
-  }
-
-  .window-edge[data-edge='ne'],
-  .window-edge[data-edge='nw'],
-  .window-edge[data-edge='se'],
-  .window-edge[data-edge='sw'] {
-    width: 26px;
-    height: 26px;
-  }
-
-  /* Up here the buttons and the bar come first. */
-  .window-edge[data-edge*='n'] {
-    top: -12px;
+  .window-rim {
+    --over: 12px;
+    --ring: 18px;
   }
 
   .glass-button {
@@ -386,7 +350,7 @@
   }
 
   .window:not([data-front]),
-  .window-edge {
+  .window-rim {
     display: none;
   }
 
@@ -407,10 +371,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .window,
-  .snap-preview {
+  .window {
     transition: none;
-    animation: none;
+  }
+
+  .snap-preview {
+    animation: appear 1ms 140ms backwards;
   }
 }
 

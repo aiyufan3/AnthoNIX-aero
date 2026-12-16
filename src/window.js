@@ -105,8 +105,10 @@ export function createWindow(
   return {
     node,
     refit: frame.draw,
+    stop: frame.stop,
     remove() {
       closed = true;
+      frame.stop();
       node.remove();
       finish();
     },

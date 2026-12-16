@@ -102,3 +102,43 @@ test('the clock shows the time and goes on', async ({ page }) => {
   await page.clock.runFor(31_000);
   await expect(page.locator('.clock')).toHaveText(/9:42/);
 });
+
+test('the Start menu lies over every window, and the taskbar too', async ({
+  page,
+}) => {
+  await page.locator('[data-opens="first"]').press('Enter');
+  await page.locator('[data-opens="second"]').press('Enter');
+  await page.getByRole('button', { name: 'Maximise Second' }).click();
+  await start(page).click();
+  const covered = await page.evaluate(() =>
+    [...document.querySelectorAll('.start-name, .start-button, .start-item')]
+      .filter((x) => {
+        const { left, top, width, height } = x.getBoundingClientRect();
+        const list = x.closest('ul')?.getBoundingClientRect();
+        if (list && top + height > list.bottom) return false;
+        return !x.contains(
+          document.elementFromPoint(left + width / 2, top + height / 2),
+        );
+      })
+      .map((x) => x.className),
+  );
+  expect(covered).toEqual([]);
+});
+
+test('the button of the front window can be seen among many', async ({
+  page,
+}) => {
+  const ids = await page
+    .locator('[data-opens]')
+    .evaluateAll((all) => all.map((x) => x.getAttribute('data-opens') ?? ''));
+  for (const id of ids)
+    await page.locator(`[data-opens="${id}"]`).press('Enter');
+  const strip = await page.locator('.tasks').boundingBox();
+  for (const id of [ids[11], ids[0]]) {
+    await page.locator(`[data-opens="${id}"]`).press('Enter');
+    const box = await task(page, id).boundingBox();
+    if (!strip || !box) throw new Error('No box');
+    expect(box.x).toBeGreaterThanOrEqual(strip.x - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(strip.x + strip.width + 1);
+  }
+});

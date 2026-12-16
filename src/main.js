@@ -78,6 +78,7 @@ function handOn(place) {
 
 /** @param {string} id */
 function putAway(id) {
+  open.get(id)?.view.stop();
   desk = hide(desk, id);
   arrange();
   handOn(taskbar.button(id));

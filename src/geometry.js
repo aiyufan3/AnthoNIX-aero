@@ -10,8 +10,11 @@
 export const SMALLEST = Object.freeze({ w: 260, h: 150 });
 /** How near the pointer has to be to an edge for a window to fill that side. */
 const EDGE = 14;
-/** How much of a window always stays on the desktop, so that it can be taken hold of again. */
-const HOLD = { w: 90, h: 36 };
+/**
+ * How much of a window always stays on the desktop, so that it can be taken hold of again: past the left edge its
+ * buttons are what is left, so there it takes more.
+ */
+const HOLD = { left: 210, right: 90, bottom: 48 };
 const STEP = 34;
 
 /** @param {number} value @param {number} low @param {number} high */
@@ -44,11 +47,42 @@ export function keepInReach(rect, area) {
   const w = Math.min(rect.w, area.w);
   const h = Math.min(rect.h, area.h);
   return {
-    x: between(rect.x, HOLD.w - w, area.w - HOLD.w),
-    y: between(rect.y, 0, area.h - HOLD.h),
+    x: between(rect.x, Math.min(0, HOLD.left - w), area.w - HOLD.right),
+    y: between(rect.y, 0, Math.max(0, area.h - HOLD.bottom)),
     w,
     h,
   };
+}
+
+/** The nearest place with the whole window on the desktop, for a screen that has become smaller.
+ * @param {Rect} rect
+ * @param {Size} area
+ * @returns {Rect}
+ */
+export function bringInside(rect, area) {
+  const { w, h } = keepInReach(rect, area);
+  return {
+    x: between(rect.x, 0, area.w - w),
+    y: between(rect.y, 0, area.h - h),
+    w,
+    h,
+  };
+}
+
+/** Which edges a pointer on the rim of a window takes hold of: one, or the two that meet in a corner.
+ * @param {Point} at Measured from the top left corner of the window.
+ * @param {Size} size
+ * @param {number} corner How far a corner reaches along the sides.
+ */
+export function edgesAt(at, size, corner) {
+  const [left, right] = [at.x, size.w - at.x];
+  const [top, bottom] = [at.y, size.h - at.y];
+  const nearest = Math.min(left, right, top, bottom);
+  const vertical =
+    Math.min(top, bottom) <= corner || Math.min(top, bottom) === nearest;
+  const sideways =
+    Math.min(left, right) <= corner || Math.min(left, right) === nearest;
+  return `${vertical ? (top < bottom ? 'n' : 's') : ''}${sideways ? (left < right ? 'w' : 'e') : ''}`;
 }
 
 /** Moves the named edges ("n", "se" and so on) and leaves the others where they are.
@@ -60,15 +94,20 @@ export function keepInReach(rect, area) {
  */
 export function resize(rect, edges, by, area) {
   let { x, y } = rect;
+  // A window with little in it may be lower than that already.
+  const least = {
+    w: Math.min(SMALLEST.w, rect.w),
+    h: Math.min(SMALLEST.h, rect.h),
+  };
   let right = x + rect.w;
   let bottom = y + rect.h;
   if (edges.includes('w'))
-    x = between(x + by.x, Math.min(0, x), right - SMALLEST.w);
+    x = between(x + by.x, Math.min(0, x), right - least.w);
   if (edges.includes('e'))
-    right = between(right + by.x, x + SMALLEST.w, Math.max(area.w, right));
-  if (edges.includes('n')) y = between(y + by.y, 0, bottom - SMALLEST.h);
+    right = between(right + by.x, x + least.w, Math.max(area.w, right));
+  if (edges.includes('n')) y = between(y + by.y, 0, bottom - least.h);
   if (edges.includes('s'))
-    bottom = between(bottom + by.y, y + SMALLEST.h, Math.max(area.h, bottom));
+    bottom = between(bottom + by.y, y + least.h, Math.max(area.h, bottom));
   return { x, y, w: right - x, h: bottom - y };
 }
 
@@ -87,15 +126,22 @@ export function zoneRect(zone, area) {
   return { x: 0, y: 0, ...area };
 }
 
-/** A window that filled a zone gets its own size back as it is pulled away, and stays under the pointer.
+/** Where a window of its own size appears when it is dragged out of a zone: held at the same distance from the
+ * nearer end of its title bar, so that the buttons never come under the pointer, or else in the middle.
  * @param {Size} size
- * @param {Rect} from
+ * @param {Rect} zone
  * @param {Point} pointer
  * @returns {Rect}
  */
-export function pullAway(size, from, pointer) {
-  const share = from.w > 0 ? (pointer.x - from.x) / from.w : 0.5;
-  return { x: pointer.x - size.w * share, y: from.y, w: size.w, h: size.h };
+export function dragOut(size, zone, pointer) {
+  const fromLeft = pointer.x - zone.x;
+  const fromRight = zone.x + zone.w - pointer.x;
+  const middle = size.w / 2;
+  const held =
+    fromLeft < fromRight
+      ? Math.min(fromLeft, middle)
+      : size.w - Math.min(fromRight, middle);
+  return { x: pointer.x - held, y: zone.y, w: size.w, h: size.h };
 }
 
 /** @type {readonly Sheet[]} */

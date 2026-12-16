@@ -67,6 +67,10 @@ export function createTaskbar(config, onWindow) {
     mark(id) {
       for (const [key, button] of buttons)
         button.setAttribute('aria-pressed', String(key === id));
+      if (id)
+        buttons
+          .get(id)
+          ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     },
   };
 }

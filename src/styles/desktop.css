@@ -26,6 +26,8 @@ body {
   flex-direction: column;
   height: 100dvh;
   overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
   background: #1d7fc4 var(--wallpaper, none) center / cover no-repeat;
   color: var(--ink);
   font: 15px/1.5 var(--font);
@@ -36,10 +38,14 @@ button {
   font: inherit;
 }
 
+/* Windows are stacked among themselves in here, so that none can lie over the taskbar or the Start menu. */
 #desktop {
   position: relative;
+  isolation: isolate;
   flex: 1;
   min-height: 0;
+  margin: env(safe-area-inset-top) env(safe-area-inset-right) 0
+    env(safe-area-inset-left);
   overflow: hidden;
 }
 
@@ -76,8 +82,7 @@ button {
   height: 100%;
   overflow: auto;
   margin: 0;
-  padding: max(20px, env(safe-area-inset-top)) 16px 12px
-    max(16px, env(safe-area-inset-left));
+  padding: 20px 16px 12px;
   list-style: none;
 }
 
@@ -187,6 +192,14 @@ button:focus-visible,
 }
 
 @media (forced-colors: active) {
+  .icon-tile [stroke] {
+    stroke: ButtonText;
+  }
+
+  .icon-tile [fill='#fff'] {
+    fill: ButtonText;
+  }
+
   .icon,
   .icon-tile {
     border-color: CanvasText;

@@ -66,6 +66,34 @@ test('only the front window is there, and turning the phone makes it float', asy
   await expect(page.locator('[data-window="second"]')).toBeVisible();
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(sheet(page)).toBeVisible();
-  const box = await sheet(page).boundingBox();
-  expect(box?.width).toBe(480);
+  await expect
+    .poll(async () => (await sheet(page).boundingBox())?.width)
+    .toBe(480);
+});
+
+test('a second finger on the bar changes nothing', async ({ page }) => {
+  const bar = sheet(page).locator('.window-bar');
+  const box = await bar.boundingBox();
+  if (!box) throw new Error('No bar');
+  const before = await height(page);
+  await page.mouse.move(box.x + 20, box.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 20, box.y - 50, { steps: 4 });
+  // Another finger slides over the bar and leaves it again.
+  await bar.evaluate((node) => {
+    for (const type of [
+      'pointermove',
+      'pointerup',
+      'pointercancel',
+      'lostpointercapture',
+    ])
+      node.dispatchEvent(
+        new PointerEvent(type, { pointerId: 77, clientY: 700, buttons: 1 }),
+      );
+  });
+  expect(await height(page)).toBeGreaterThan(before + 40);
+  await page.mouse.move(box.x + 20, box.y - 240, { steps: 6 });
+  expect(await height(page)).toBeGreaterThan(before + 200);
+  await page.mouse.up();
+  await expect(sheet(page)).toHaveAttribute('data-sheet', 'full');
 });

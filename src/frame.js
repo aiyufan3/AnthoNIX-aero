@@ -3,10 +3,12 @@
 import { onDrag } from './drag.js';
 import { el } from './dom.js';
 import {
+  bringInside,
   cascade,
+  dragOut,
+  edgesAt,
   keepInReach,
   nextSheet,
-  pullAway,
   resize,
   sheetAt,
   sheetHeight,
@@ -17,7 +19,18 @@ import {
 /** @typedef {import('./geometry.js').Rect} Rect */
 /** @typedef {import('./geometry.js').Zone} Zone */
 
-const EDGES = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'];
+/** @type {Record<string, string>} */
+const CURSORS = {
+  n: 'ns',
+  s: 'ns',
+  e: 'ew',
+  w: 'ew',
+  ne: 'nesw',
+  sw: 'nesw',
+  nw: 'nwse',
+  se: 'nwse',
+};
+const CORNER = 18;
 const WIDTH = 480;
 /** How long the pointer rests at an edge before the window offers to fill that side. */
 const DWELL = 140;
@@ -49,6 +62,8 @@ export function createFrame(node, bar, { desktop, slot, onAway, onSize }) {
   /** Where the window floats. On a screen too small for that it is drawn smaller or nearer, and this stays. @type {Rect} */
   let rect = atFirst();
   let sized = false;
+  /** The desktop it was placed on. */
+  let home = area();
   /** @type {Zone | null} */
   let zone = null;
   /** @type {import('./geometry.js').Sheet} */
@@ -58,9 +73,15 @@ export function createFrame(node, bar, { desktop, slot, onAway, onSize }) {
   /** @param {string} name @param {number | null} value */
   const set = (name, value) =>
     node.style.setProperty(`--${name}`, value === null ? 'auto' : `${value}px`);
+  /** Where the window floats on the desktop as large as it is now. */
+  function shown() {
+    const now = area();
+    const smaller = now.w < home.w || now.h < home.h;
+    return smaller ? bringInside(rect, now) : keepInReach(rect, now);
+  }
   function draw() {
     if (!sized) rect = atFirst();
-    const at = zone ? zoneRect(zone, area()) : keepInReach(rect, area());
+    const at = zone ? zoneRect(zone, area()) : shown();
     set('x', at.x);
     set('y', at.y);
     set('w', at.w);
@@ -74,40 +95,33 @@ export function createFrame(node, bar, { desktop, slot, onAway, onSize }) {
   /** From now on the window keeps its height, whatever is in it and wherever it goes. */
   function fixHeight() {
     if (phone.matches) return;
-    if (sized) {
-      rect = keepInReach(rect, area());
-      return;
+    if (!sized) {
+      const filled = zone;
+      zone = null;
+      draw();
+      rect = { ...rect, h: node.getBoundingClientRect().height };
+      sized = true;
+      zone = filled;
     }
-    const filled = zone;
-    zone = null;
-    draw();
-    rect = { ...rect, h: node.getBoundingClientRect().height };
-    sized = true;
-    zone = filled;
+    rect = shown();
+    home = area();
   }
-
-  /** A rectangle that shows which side the window would fill. */
-  const preview = el('div', { class: 'snap-preview', 'aria-hidden': 'true' });
 
   /** @param {PointerEvent} press */
   function dragFloating(press) {
-    const before = { rect, zone, sized };
+    const before = { rect, zone, sized, home };
     fixHeight();
+    const old = rect;
     const box = desktop.getBoundingClientRect();
     const start = { x: press.clientX - box.left, y: press.clientY - box.top };
-    if (zone) rect = pullAway(rect, zoneRect(zone, area()), start);
-    const from = rect;
+    const from = zone ? dragOut(rect, zoneRect(zone, area()), start) : rect;
     zone = null;
-    /** @type {Zone | null} */
-    let near = null;
-    /** @type {Zone | null} */
-    let offered = null;
-    /** @type {ReturnType<typeof setTimeout> | undefined} */
-    let timer;
+    /** The side the pointer is at, since when, and the rectangle that shows it. The stylesheet shows that
+     * rectangle only after the same moment. @type {{ zone: Zone, since: number, preview: HTMLElement } | null} */
+    let offer = null;
     const withdraw = () => {
-      clearTimeout(timer);
-      offered = null;
-      preview.remove();
+      offer?.preview.remove();
+      offer = null;
     };
     return {
       /** @param {import('./geometry.js').Point} by */
@@ -117,33 +131,31 @@ export function createFrame(node, bar, { desktop, slot, onAway, onSize }) {
           area(),
         );
         draw();
-        const now = zoneAt({ x: start.x + by.x, y: start.y + by.y }, area());
-        if (now === near) return;
-        near = now;
+        const side = zoneAt({ x: start.x + by.x, y: start.y + by.y }, area());
+        if (side === (offer?.zone ?? null)) return;
         withdraw();
-        if (!now) return;
-        timer = setTimeout(() => {
-          offered = now;
-          const { x, y, w, h } = zoneRect(now, area());
-          Object.assign(preview.style, {
-            left: `${x}px`,
-            top: `${y}px`,
-            width: `${w}px`,
-            height: `${h}px`,
-            zIndex: node.style.zIndex,
-          });
-          node.before(preview);
-        }, DWELL);
+        if (!side) return;
+        const preview = el('div', {
+          class: 'snap-preview',
+          'aria-hidden': 'true',
+        });
+        const place = zoneRect(side, area());
+        for (const [name, value] of Object.entries(place))
+          preview.style.setProperty(`--${name}`, `${value}px`);
+        preview.style.zIndex = node.style.zIndex;
+        node.before(preview);
+        offer = { zone: side, since: performance.now(), preview };
       },
       /** @param {boolean} done */
       end(done) {
-        const chosen = offered;
+        const taken =
+          offer && performance.now() - offer.since >= DWELL ? offer.zone : null;
         withdraw();
-        if (!done) ({ rect, zone, sized } = before);
-        else if (chosen) {
+        if (!done) ({ rect, zone, sized, home } = before);
+        else if (taken) {
           // Later it floats again where it was before this drag, not at the edge it was dragged to.
-          rect = { ...rect, x: before.rect.x, y: before.rect.y };
-          zone = chosen;
+          rect = old;
+          zone = taken;
         }
         draw();
       },
@@ -178,31 +190,41 @@ export function createFrame(node, bar, { desktop, slot, onAway, onSize }) {
     };
   }
 
-  onDrag(bar, (press) => (phone.matches ? dragSheet() : dragFloating(press)));
-  for (const edges of EDGES) {
-    const handle = el('div', {
-      class: 'window-edge',
-      'data-edge': edges,
-      'aria-hidden': 'true',
-    });
-    onDrag(handle, () => {
-      const before = { rect, zone, sized };
-      fixHeight();
-      const from = zone ? zoneRect(zone, area()) : rect;
-      zone = null;
-      return {
-        move(by) {
-          rect = resize(from, edges, by, area());
-          draw();
-        },
-        end(done) {
-          if (!done) ({ rect, zone, sized } = before);
-          draw();
-        },
-      };
-    });
-    node.append(handle);
-  }
+  const stopBar = onDrag(bar, (press) =>
+    phone.matches ? dragSheet() : dragFloating(press),
+  );
+
+  // One frame around the window takes hold of every edge; which one depends on where it is pressed.
+  const rim = el('div', { class: 'window-rim', 'aria-hidden': 'true' });
+  /** @param {PointerEvent} event */
+  const edgesUnder = (event) => {
+    const { left, top, width, height } = node.getBoundingClientRect();
+    const at = { x: event.clientX - left, y: event.clientY - top };
+    return edgesAt(at, { w: width, h: height }, CORNER);
+  };
+  rim.addEventListener('pointermove', (event) => {
+    if (event.buttons === 0)
+      rim.style.cursor = `${CURSORS[edgesUnder(event)]}-resize`;
+  });
+  const stopRim = onDrag(rim, (press) => {
+    const before = { rect, zone, sized, home };
+    const edges = edgesUnder(press);
+    fixHeight();
+    const from = zone ? zoneRect(zone, area()) : rect;
+    zone = null;
+    return {
+      move(by) {
+        rect = resize(from, edges, by, area());
+        draw();
+      },
+      end(done) {
+        if (!done) ({ rect, zone, sized, home } = before);
+        draw();
+      },
+    };
+  });
+  // First, so that the buttons lie over it.
+  node.prepend(rim);
 
   function toggleLarge() {
     if (phone.matches) sheet = sheet === 'full' ? 'half' : 'full';
@@ -230,8 +252,8 @@ export function createFrame(node, bar, { desktop, slot, onAway, onSize }) {
       if (by.y) sheet = nextSheet(sheet, by.y < 0 ? 1 : -1);
       return draw();
     }
+    // A window that fills a side floats again from where it was.
     fixHeight();
-    if (zone) rect = zoneRect(zone, area());
     zone = null;
     rect = event.shiftKey
       ? resize(rect, 'se', by, area())
@@ -242,5 +264,10 @@ export function createFrame(node, bar, { desktop, slot, onAway, onSize }) {
   return {
     draw,
     toggleLarge,
+    /** Ends a drag that is going on, for a window that closes or is put away. */
+    stop() {
+      stopBar();
+      stopRim();
+    },
   };
 }
