@@ -3,8 +3,8 @@
 
 /** @type {import('./src/types.js').Config} */
 export default {
-  name: 'Anthonix Aero',
-  title: 'Anthonix Aero',
+  name: 'AnthoNIX Aero',
+  title: 'AnthoNIX Aero',
   description: 'A Frutiger Aero desktop that lives in a web page.',
   lang: 'en',
 
