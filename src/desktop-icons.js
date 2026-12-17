@@ -85,9 +85,14 @@ export function createDesktopIcons(entries, open) {
     for (const other of items)
       other.setAttribute('tabindex', other === item ? '0' : '-1');
   };
-  /** @param {HTMLElement} item */
+  /**
+   * The focus moved by a key. Browsers show no focus ring after a key pressed with Ctrl or ⌘, so the icon is
+   * marked here for as long as it keeps that focus.
+   * @param {HTMLElement} item
+   */
   const focus = (item) => {
     settle(item);
+    item.toggleAttribute('data-keyed', true);
     item.focus({ preventScroll: false });
   };
   /** @param {HTMLElement} item */
@@ -96,6 +101,9 @@ export function createDesktopIcons(entries, open) {
   list.addEventListener('focusin', ({ target }) => {
     if (target instanceof HTMLLIElement && items.includes(target))
       settle(target);
+  });
+  list.addEventListener('focusout', ({ target }) => {
+    if (target instanceof HTMLElement) target.removeAttribute('data-keyed');
   });
 
   /** What kind of pointer pressed last: a finger opens at once. */
@@ -180,7 +188,8 @@ export function createDesktopIcons(entries, open) {
   // While a press that began on the desktop lasts, nothing it passes over is selected as text: Safari would
   // select the text of a window that a drag from an icon, or a box, crosses.
   list.addEventListener('pointerdown', (press) => {
-    if (press.pointerType === 'touch') return;
+    for (const item of items) item.removeAttribute('data-keyed');
+    if (press.pointerType === 'touch' || press.button !== 0) return;
     const stop = new AbortController();
     addEventListener('selectstart', (event) => event.preventDefault(), {
       signal: stop.signal,
@@ -219,6 +228,13 @@ export function createDesktopIcons(entries, open) {
       if (!done) select(before);
       // A click on the empty desktop lets go of every icon.
       else if (!drawn && !keep) select([]);
+      // After a box, the keyboard goes on from the icons it chose, so that Escape lets go of them.
+      const first = items.find((item) => selected.has(item));
+      if (done && drawn && first) {
+        anchor = first;
+        settle(first);
+        first.focus({ preventScroll: true });
+      }
     };
     list.setPointerCapture(press.pointerId);
     list.addEventListener(
@@ -256,10 +272,9 @@ export function createDesktopIcons(entries, open) {
       'keydown',
       (event) => {
         if (event.key !== 'Escape') return;
-        if (drawn) {
-          event.preventDefault();
-          event.stopPropagation();
-        }
+        // While the button is held on the desktop, Escape only takes back the box: never a window.
+        event.preventDefault();
+        event.stopPropagation();
         finish(false);
       },
       { signal, capture: true },

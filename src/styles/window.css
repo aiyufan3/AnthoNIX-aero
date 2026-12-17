@@ -164,17 +164,21 @@
   rotate: -45deg;
 }
 
-.window-button:hover {
-  filter: brightness(1.12);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 70%),
-    0 0 10px #9be4ff;
+@media (hover: hover) {
+  .window-button:hover {
+    filter: brightness(1.12);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 70%),
+      0 0 10px #9be4ff;
+  }
 }
 
-.window-close:hover {
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 60%),
-    0 0 12px #ff7a55;
+@media (hover: hover) {
+  .window-close:hover {
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 60%),
+      0 0 12px #ff7a55;
+  }
 }
 
 .window[data-sized] {
@@ -298,8 +302,10 @@
   cursor: pointer;
 }
 
-.glass-button:hover {
-  background: linear-gradient(#fff, #e4f6ff 48%, #bfe7fd 52%, #dcf7ff);
+@media (hover: hover) {
+  .glass-button:hover {
+    background: linear-gradient(#fff, #e4f6ff 48%, #bfe7fd 52%, #dcf7ff);
+  }
 }
 
 /* A finger needs more room than a pointer. */

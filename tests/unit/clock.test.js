@@ -40,5 +40,6 @@ test('the week starts where the language starts it', () => {
   assert.equal(weekStart('en-US'), 0);
   assert.equal(weekStart('en-GB'), 1);
   assert.equal(weekStart('de'), 1);
+  assert.equal(weekStart('ar-EG'), 6, 'a week that starts on Saturday');
   assert.equal(weekStart('not a language'), 0);
 });

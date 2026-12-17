@@ -218,3 +218,85 @@ test('a drag from the desktop over a window selects none of its text, and a sele
   await page.mouse.move(1240, 740);
   expect(await look('second')).not.toBe(await look('slow'));
 });
+
+test('after a box, Escape lets go of what it chose and leaves the window open; so it does while the button is held', async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, 'a finger draws no box');
+  await icon(page, 'more-8').press('Enter');
+  await expect(page.locator('[data-window="more-8"]')).toBeVisible();
+  const first = await icon(page, 'first').boundingBox();
+  if (!first) throw new Error('no icon');
+  // A box over the first row of icons, from the empty right of the desktop.
+  await page.mouse.move(1240, first.y + 6);
+  await page.mouse.down();
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  expect((await chosen(page)).length).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  expect(await chosen(page)).toEqual([]);
+  await expect(page.locator('[data-window="more-8"]')).toBeVisible();
+
+  // The button held on the desktop, not yet moved far enough for a box.
+  await page.mouse.move(1240, 740);
+  await page.mouse.down();
+  await page.mouse.move(1238, 739);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(page.locator('[data-window="more-8"]')).toBeVisible();
+});
+
+test('a selected icon wears white and a darker edge, a moved focus shows its ring, and in own colours the two differ', async ({
+  page,
+  hasTouch,
+  browserName,
+}) => {
+  test.skip(hasTouch, 'the mouse and keys are what this is about');
+  /** @param {string} id */
+  const style = (id) =>
+    icon(page, id).evaluate((node) => {
+      const s = getComputedStyle(node);
+      return {
+        border: s.borderTopColor,
+        borderStyle: s.borderTopStyle,
+        shadow: s.boxShadow,
+        outline: s.outlineStyle,
+      };
+    });
+  // A run of three; the middle one is selected without the focus, so its look is the selection's alone.
+  await icon(page, 'first').click();
+  await icon(page, 'slow').click({ modifiers: ['Shift'] });
+  await page.mouse.move(1240, 740);
+  const look = await style('second');
+  expect(look.border).toBe('rgb(255, 255, 255)');
+  expect(look.shadow).toContain('rgba(0, 60, 130');
+  // With Ctrl or ⌘ the focus moves on alone, and is marked so that it shows where it is.
+  await page.keyboard.press('ControlOrMeta+ArrowDown');
+  const moved = /** @type {string} */ (
+    await page.evaluate(() =>
+      document.activeElement?.getAttribute('data-opens'),
+    )
+  );
+  expect(moved).not.toBe('slow');
+  await expect(icon(page, moved)).toHaveAttribute('data-keyed', '');
+  expect((await style(moved)).outline).not.toBe('none');
+  // A press with the mouse takes the mark away again.
+  await icon(page, 'first').click();
+  await expect(icon(page, moved)).not.toHaveAttribute('data-keyed', '');
+
+  test.skip(browserName !== 'chromium', 'only Chromium plays own colours');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.keyboard.press('ControlOrMeta+ArrowDown');
+  const now = /** @type {string} */ (
+    await page.evaluate(() =>
+      document.activeElement?.getAttribute('data-opens'),
+    )
+  );
+  await page.keyboard.press('ControlOrMeta+Space');
+  const own = await style(now);
+  expect(own.outline).toBe('dashed');
+  expect(own.borderStyle).toBe('solid');
+});
