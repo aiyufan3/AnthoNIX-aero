@@ -5,9 +5,9 @@ shell in the style of Windows Vista, and a portfolio that you fill from one
 folder. Plain JavaScript and CSS, with no runtime dependencies. Made to be
 forked, and to be read and driven by AI agents.
 
-[![CI](https://github.com/aiyufan3/AnthoNIX-aero/actions/workflows/ci.yml/badge.svg)](https://github.com/aiyufan3/AnthoNIX-aero/actions/workflows/ci.yml)
+[![CI](https://github.com/rockaneroll/AnthoNIX-aero/actions/workflows/ci.yml/badge.svg)](https://github.com/rockaneroll/AnthoNIX-aero/actions/workflows/ci.yml)
 
-**[Open the live desktop](https://aiyufan3.github.io/AnthoNIX-aero/)**
+**[Open the live desktop](https://rockaneroll.github.io/AnthoNIX-aero/)**
 
 ![The desktop with the About and Projects windows open over the sea](docs/screenshots/desktop.jpg)
 
@@ -112,7 +112,7 @@ files, the history and the built site.
 You need [Node.js](https://nodejs.org) 22.15 or later and nothing else.
 
 ```bash
-git clone https://github.com/aiyufan3/AnthoNIX-aero.git
+git clone https://github.com/rockaneroll/AnthoNIX-aero.git
 cd AnthoNIX-aero
 npm start
 ```
