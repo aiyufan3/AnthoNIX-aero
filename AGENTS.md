@@ -48,7 +48,10 @@ every pull request.
 ## Making it someone's own
 
 1. In `aero.config.js`, change the name, the texts and the tint, and set
-   `repository` to the new source address, or `null`.
+   `repository` to the new source address, or `null`. At the top of
+   `README.md`, point the CI badge and the link to the live desktop at the new
+   repository and site, and replace or remove the picture, which shows this
+   project's name and logo.
 2. In `content/`, replace the made-up person in `person.js` and set
    `fictional` to `false`; replace the entries of `projects.js` and
    `notes.js`, and the songs of `music.js`, each a title, an artist and a

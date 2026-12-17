@@ -64,7 +64,9 @@ desktop, as it does here.
 1. Fork this repository, or press **Use this template**.
 2. In `aero.config.js`, change the name, the texts and the tint, and set
    `repository` to your own address. The pictures, the startup sound and the
-   list of windows are there too.
+   list of windows are there too. At the top of this README, point the CI badge
+   and the link to the live desktop at your own repository and site, and change
+   the picture, which shows this project's name and logo.
 3. Put yourself in `content/`: `person.js`, `projects.js` and `notes.js`. Set
    `fictional` to `false` in `person.js`. A new project or note is one more
    entry in its file, and AskAnthony knows it at once. To give the assistant
