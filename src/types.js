@@ -18,6 +18,7 @@
  * @property {string} logo
  * @property {string} wallpaper
  * @property {string | null} sound Played as the startup screen begins; null for none.
+ * @property {string | null} repository Where the source is, for people and programs that want to build on it.
  * @property {WindowEntry[]} windows
  */
 

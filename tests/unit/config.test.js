@@ -83,6 +83,17 @@ test('the sound is a sound file of the project, or null for none', async () => {
   assert.match((await problems({ sound: '../x.mp3' }))[0], /^sound: .*inside/);
 });
 
+test('the repository is an https address, or null for none', async () => {
+  assert.deepEqual(await problems({ repository: 'https://example.com/x' }), []);
+  for (const repository of [
+    'http://example.com',
+    'example.com',
+    'https://a b',
+    3,
+  ])
+    assert.match((await problems({ repository }))[0], /^repository: /);
+});
+
 test('each wrong window is named by its place in the list', async () => {
   assert.match((await problems({ windows: [] }))[0], /^windows: /);
   assert.deepEqual(await problems({ windows: [entry, entry] }), [

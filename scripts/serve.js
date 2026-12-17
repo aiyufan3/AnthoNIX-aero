@@ -19,6 +19,8 @@ const TYPES = {
   '.jpeg': 'image/jpeg',
   '.avif': 'image/avif',
   '.ico': 'image/vnd.microsoft.icon',
+  '.txt': 'text/plain; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
   '.mp3': 'audio/mpeg',
   '.m4a': 'audio/mp4',
   '.ogg': 'audio/ogg',

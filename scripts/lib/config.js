@@ -13,6 +13,7 @@ const FIELDS = [
   'logo',
   'wallpaper',
   'sound',
+  'repository',
   'windows',
 ];
 const WINDOW_FIELDS = ['id', 'title', 'icon'];
@@ -64,6 +65,14 @@ export async function configProblems(config, root) {
       problems.push(...fileProblems(field, config[field], root, PICTURE));
   if ('sound' in config && config.sound !== null)
     problems.push(...fileProblems('sound', config.sound, root, SOUND));
+  if (
+    'repository' in config &&
+    config.repository !== null &&
+    !fits(config.repository, /^https:\/\/[^\s"'<>]+$/)
+  )
+    problems.push(
+      'repository: must be an address that starts with https://, or null for none',
+    );
 
   if ('windows' in config) {
     if (!Array.isArray(config.windows) || config.windows.length === 0)

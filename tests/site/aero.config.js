@@ -12,6 +12,7 @@ export default {
   logo: 'pictures/logo.svg',
   wallpaper: 'pictures/wallpaper.svg',
   sound: null,
+  repository: null,
   windows: [
     { id: 'first', title: 'First', icon: 'globe' },
     { id: 'second', title: 'Second', icon: 'brush' },
