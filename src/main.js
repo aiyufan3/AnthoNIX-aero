@@ -168,6 +168,27 @@ Object.assign(window, {
     open: (id) => openWindow(id),
     /** @param {string} id */
     close: (id) => closeWindow(id),
+    /**
+     * Answers a question from what the desktop holds, as its assistant does on its own: never through a model.
+     * @param {string} question
+     */
+    ask: async (question) => {
+      const [{ answerer }, person, projects, notes] = await Promise.all([
+        import('./answers.js'),
+        import('../content/person.js'),
+        import('../content/projects.js'),
+        import('../content/notes.js'),
+      ]);
+      // A copy: what a program does with the answer never reaches the windows.
+      return structuredClone(
+        answerer({
+          config,
+          person: person.default,
+          projects: projects.default,
+          notes: notes.default,
+        }).answer(String(question)),
+      );
+    },
     ready,
   }),
 });

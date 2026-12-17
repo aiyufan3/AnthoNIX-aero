@@ -139,16 +139,23 @@ export const noteProblems = (notes) =>
   });
 
 /**
+ * The words that say the person is made up.
+ * @param {import('./types.js').Person} person
+ * @param {string} [what] What else is made up, such as "These projects".
+ */
+export const madeUp = (person, what) =>
+  what
+    ? `${what} are made up, like ${person.name}.`
+    : `${person.name} is made up: an example of what this desktop can hold.`;
+
+/**
  * A line that says the person is made up, while they are; nothing once they are real.
  * @param {import('./types.js').Person} person
  * @param {string} [what] What else is made up, such as "These projects".
  */
 export function fiction(person, what) {
   if (!person.fictional) return [];
-  const text = what
-    ? `${what} are made up, like ${person.name}.`
-    : `${person.name} is made up: an example of what this desktop can hold.`;
-  return [el('p', { class: 'notice' }, text)];
+  return [el('p', { class: 'notice' }, madeUp(person, what))];
 }
 
 /** Whether a link goes to another site, rather than to a mail program. @param {string} href */
@@ -201,12 +208,10 @@ export function initials(name) {
     .toLocaleUpperCase();
 }
 
-/** A day, written the way the page's language writes it. @param {string} date @param {string} lang */
+/** A day, written the way the language writes it. @param {string} date As "2026-12-16". @param {string} lang */
+export const longDate = (date, lang) =>
+  new Date(`${date}T12:00:00`).toLocaleDateString(lang, { dateStyle: 'long' });
+
+/** A day on the page. @param {string} date @param {string} lang */
 export const day = (date, lang) =>
-  el(
-    'time',
-    { datetime: date },
-    new Date(`${date}T12:00:00`).toLocaleDateString(lang, {
-      dateStyle: 'long',
-    }),
-  );
+  el('time', { datetime: date }, longDate(date, lang));

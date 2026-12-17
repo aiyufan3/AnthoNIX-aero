@@ -36,6 +36,13 @@ export async function run({ root, out, config }) {
   const code = new Set(
     config.windows.flatMap(({ id }) => withImports(root, `windows/${id}.js`)),
   );
+  // The content goes along even when no window shows it: window.aero.ask answers from it.
+  for (const file of [
+    'content/person.js',
+    'content/projects.js',
+    'content/notes.js',
+  ])
+    if (isFile(root, file)) code.add(file);
   // A window's own styles, in windows/<id>.css, go along with it; the page links them.
   for (const { id } of config.windows)
     if (isFile(root, `windows/${id}.css`)) code.add(`windows/${id}.css`);

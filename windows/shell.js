@@ -5,6 +5,7 @@
 import notes from '../content/notes.js';
 import person from '../content/person.js';
 import projects from '../content/projects.js';
+import { answerer } from '../src/answers.js';
 import { el } from '../src/dom.js';
 
 /** The most lines it keeps; older ones go. */
@@ -16,6 +17,7 @@ const HELP = [
   '  dir             the windows on this desktop',
   '  start <window>  open a window, by its name or its title',
   '  type <what>     read about, projects or notes as text',
+  '  ask <question>  ask about what this desktop holds',
   '  whoami          whose desktop this is',
   '  date, time      today, and the time now',
   '  echo <words>    say the words back',
@@ -58,6 +60,19 @@ export function render(host, { config, open, close }) {
     while (log.childElementCount > KEEP) log.firstElementChild?.remove();
     host.scrollTop = host.scrollHeight;
   };
+  const asker = answerer({ config, person, projects, notes });
+  /** An answer as lines of text. @param {import('../src/answers.js').Answer} answer */
+  const plain = ({ text, links, open: ids }) => [
+    ...text.flatMap((block) =>
+      typeof block === 'string'
+        ? [block]
+        : 'quote' in block
+          ? [`  “${block.quote}”`]
+          : block.list.map((item) => `  - ${item}`),
+    ),
+    ...links.map(({ label, href }) => `  ${label}: ${href}`),
+    ...ids.map((id) => `Type start ${id} to open ${find(id)?.title ?? id}.`),
+  ];
   /** A window by its id or its title, in any case. @param {string} name */
   const find = (name) =>
     config.windows.find(
@@ -129,6 +144,12 @@ export function render(host, { config, open, close }) {
       if (Object.hasOwn(READ, what)) READ[what]('');
       else say('Type about, projects or notes.');
     },
+    ask: (rest) =>
+      rest
+        ? say(...plain(asker.answer(rest)))
+        : say(
+            `Ask what? Type ask and a question, such as: ask who is ${person.name.trim().split(/\s+/)[0]}`,
+          ),
     whoami: () =>
       say(`${person.name}${person.fictional ? ', who is made up' : ''}`),
     date: () =>

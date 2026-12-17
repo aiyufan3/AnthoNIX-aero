@@ -44,6 +44,23 @@ test('it lists the windows, opens one by name, and reads the content as text', a
   await expect(page.locator('[data-window="projects"]')).toBeVisible();
 });
 
+test('ask answers from what the desktop holds, and says how to open the window that says more', async ({
+  page,
+}) => {
+  const log = page.getByRole('log', { name: 'Output' });
+  const first = person.name.trim().split(/\s+/)[0];
+  await type(page, 'ask');
+  await expect(log).toContainText('Ask what?');
+  await type(page, `ask who is ${first}`);
+  await expect(log).toContainText(`“${person.about[0]}”`);
+  const about = config.windows.find(({ id }) => id === 'about');
+  if (about)
+    await expect(log).toContainText(`Type start about to open ${about.title}.`);
+  await type(page, 'ask how can I get in touch?');
+  for (const { label, href } of person.links)
+    await expect(log).toContainText(`${label}: ${href}`);
+});
+
 test('Up brings back what was typed, cls clears, Escape clears the line and then closes, exit closes', async ({
   page,
 }) => {

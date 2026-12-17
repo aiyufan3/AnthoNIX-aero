@@ -42,6 +42,13 @@
   outline: none;
 }
 
+/* A touch screen zooms into a box written smaller than 16px. */
+@media (pointer: coarse) {
+  .window-body.shell {
+    font-size: 16px;
+  }
+}
+
 .window-body.shell :focus-visible {
   outline: none;
   box-shadow: none;
