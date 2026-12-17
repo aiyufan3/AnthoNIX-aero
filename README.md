@@ -9,7 +9,7 @@ forked, and to be read and driven by AI agents.
 
 **[Open the live desktop](https://rockaneroll.github.io/AnthoNIX-aero/)**
 
-![The desktop with the About and Projects windows open over the sea](docs/screenshots/desktop.jpg)
+![AnthoNIX Aero, a Frutiger Aero desktop for the web: its logo beside the desktop, with the About and Projects windows open over the sea](docs/social-preview.png)
 
 ## What is in it
 
