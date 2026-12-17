@@ -16,6 +16,8 @@ const FIELDS = [
   'repository',
   'windows',
 ];
+/** Fields a configuration may leave out: one made before they came still builds. */
+const OPTIONAL = ['proxy'];
 const WINDOW_FIELDS = ['id', 'title', 'icon'];
 
 /** @param {unknown} value */
@@ -35,6 +37,20 @@ function isLanguage(value) {
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 const isRecord = (value) =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+/**
+ * An https address, or one on this computer to try a proxy on before it is deployed; a path may follow it, and
+ * nothing else: no query, no fragment, no name or password.
+ * @param {unknown} value
+ */
+const isProxy = (value) =>
+  fits(
+    value,
+    /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d{1,5})?(\/[\w.~/-]*)?$/i,
+  ) ||
+  fits(
+    value,
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?(\/[\w.~/-]*)?$/i,
+  );
 
 /**
  * @param {unknown} config
@@ -48,7 +64,7 @@ export async function configProblems(config, root) {
   for (const field of FIELDS)
     if (!(field in config)) problems.push(`${field}: is missing`);
   for (const field of Object.keys(config))
-    if (!FIELDS.includes(field))
+    if (!FIELDS.includes(field) && !OPTIONAL.includes(field))
       problems.push(`${field}: is not a known field`);
 
   for (const field of TEXT)
@@ -72,6 +88,11 @@ export async function configProblems(config, root) {
   )
     problems.push(
       'repository: must be an address that starts with https://, or null for none',
+    );
+  // The page may talk to this address, and the address goes into its security policy: nothing but a plain address.
+  if ('proxy' in config && config.proxy !== null && !isProxy(config.proxy))
+    problems.push(
+      'proxy: must be the address of your proxy, such as "https://ask.example.workers.dev", or null for none',
     );
 
   if ('windows' in config) {

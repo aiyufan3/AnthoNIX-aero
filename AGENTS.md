@@ -22,6 +22,7 @@ needed to build; the development tools (types, lint, tests) come from
 | Look for leaks only     | `npm run scan`                                                                  |
 | Browser tests           | `npx playwright install chromium webkit` once, then `npm run e2e`               |
 | Icons after a new logo  | `npm run icons`                                                                 |
+| Check a proxy           | `npm run proxy-check -- <its address> --origin <the site's origin>`             |
 
 Run `npm run check` before every commit; CI runs it and the browser tests on
 every pull request.
@@ -35,6 +36,8 @@ every pull request.
 | `windows/<id>.js` | One module for each window: `export function render(host, context)`                       |
 | `src/`            | The desktop: windows, taskbar, Start menu, clock, startup screen                          |
 | `src/answers.js`  | The assistant's own answers, from `content/` and the configuration; no page needed        |
+| `src/proxy.js`    | The page's side of a proxy: what it sends, and the replies it accepts                     |
+| `docs/proxy.md`   | The brief for building a proxy, so that a language model can answer too                   |
 | `src/types.js`    | The shapes of the configuration, the content and a window module                          |
 | `brand/`          | Logo, its icons and the wallpaper, under their own terms                                  |
 | `scripts/steps/`  | The build, as numbered steps run in order                                                 |
@@ -98,21 +101,32 @@ command and `window.aero.ask` use the same function.
   test in `tests/unit/answers.test.js` that fails without it.
 - The window's title in `aero.config.js` is the assistant's name.
 
-Answers from a language model, through a proxy that the owner deploys, are not
-there yet; without one, it goes on answering as it does now.
+### With a language model
+
+`proxy` in `aero.config.js` is the address of a proxy that the owner deploys,
+which keeps the model's key; `null`, or left out, for none. With one, the window
+sends each question there first, with the conversation so far, and shows the
+reply as text (`src/proxy.js`); when there is no answer as agreed within 12
+seconds, it answers on its own, as above. The Shell's `ask` and
+`window.aero.ask` always answer on their own. The repository holds no proxy:
+[docs/proxy.md](docs/proxy.md) is the brief for building one, with what it
+receives, what it answers, what it must keep to, the rules for the model, and
+`npm run proxy-check` to say whether it keeps to all of that. To build one, work
+through its last section, and never write a key into a file, a commit or a chat.
 
 ## What the code keeps to
 
 - No runtime dependencies. Browser modules only, loaded as they are.
 - The page's Content Security Policy allows its own files and nothing else: no
   inline scripts, no inline styles, no `style` attributes in markup. Set styles
-  with classes, or with `node.style` from code. The one exception is a frame:
-  a window module may export `frames`, the addresses whose pages it shows in a
-  frame, each `https://` and a host, and the build lets those in for the
-  windows in the configuration. Music names YouTube's privacy-enhanced player,
-  `https://www.youtube-nocookie.com`, and makes its frame only when a song is
-  asked for; it talks to it with messages, and no script of YouTube's runs in
-  the page.
+  with classes, or with `node.style` from code. Two things may come from
+  elsewhere. One is a frame: a window module may export `frames`, the
+  addresses whose pages it shows in a frame, each `https://` and a host, and
+  the build lets those in for the windows in the configuration. Music names
+  YouTube's privacy-enhanced player, `https://www.youtube-nocookie.com`, and
+  makes its frame only when a song is asked for; it talks to it with messages,
+  and no script of YouTube's runs in the page. The other is the proxy: with
+  `proxy` set, the page may send requests to its origin, and to no other.
 - No `innerHTML`, except for the project's own drawings in `src/icons.js` and
   the clock face.
 - Relative paths only: the site works under any path, such as a fork's Pages

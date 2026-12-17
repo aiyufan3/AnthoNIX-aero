@@ -1,6 +1,7 @@
 // AskAnthony: questions about the person and this desktop, answered from what its windows hold, in a conversation
 // as the messengers of that time showed one. Questions to start from, and windows that say more, are command
-// links. The answers come from src/answers.js, which invents nothing.
+// links. The answers come from src/answers.js, which invents nothing; with a proxy in the configuration, a language
+// model answers first, through src/proxy.js, and src/answers.js whenever it cannot.
 import notes from '../content/notes.js';
 import person from '../content/person.js';
 import projects from '../content/projects.js';
@@ -13,6 +14,7 @@ import {
   projectProblems,
 } from '../src/content.js';
 import { el } from '../src/dom.js';
+import { askProxy, textOf } from '../src/proxy.js';
 
 export const problems = () => [
   ...personProblems(person),
@@ -22,6 +24,10 @@ export const problems = () => [
 
 /** The most messages it keeps; older ones go. */
 const KEEP = 60;
+
+/** Said with the greeting when a language model answers too. */
+const MODEL =
+  'A language model helps me answer here, and it can be wrong: the windows hold the facts.';
 
 /** @type {import('../src/types.js').WindowModule['render']} */
 export function render(host, { config, open }) {
@@ -41,12 +47,8 @@ export function render(host, { config, open }) {
     autocomplete: 'off',
     enterkeyhint: 'send',
   });
-  const form = el(
-    'form',
-    { class: 'ask-form' },
-    input,
-    el('button', { class: 'glass-button', type: 'submit' }, 'Ask'),
-  );
+  const send = el('button', { class: 'glass-button', type: 'submit' }, 'Ask');
+  const form = el('form', { class: 'ask-form' }, input, send);
   host.append(...fiction(person), log, form);
 
   /** @param {string} id */
@@ -111,7 +113,7 @@ export function render(host, { config, open }) {
       ...(answer.suggest
         ? ask.suggestions.map((question) =>
             command(question, () => {
-              asked(question);
+              void asked(question);
               backToLine();
             }),
           )
@@ -132,12 +134,53 @@ export function render(host, { config, open }) {
     ]);
   };
 
+  // With a proxy, the conversation so far goes with each question, so that one can follow on from the last; a
+  // question waits for the answer before it, and closing the window stops it.
+  const proxy = config.proxy ?? null;
+  const holdings = {
+    windows: config.windows.map(({ id }) => id),
+    links: [
+      ...person.links,
+      ...projects.flatMap(({ title, href }) =>
+        href ? [{ label: title, href }] : [],
+      ),
+    ],
+  };
+  /** @type {import('../src/proxy.js').Said[]} */
+  const history = [];
+  const closing = new AbortController();
+  let waiting = false;
+
   /** @param {string} question */
-  const asked = (question) => {
+  const asked = async (question) => {
     const text = question.trim();
-    if (!text) return;
+    if (!text || waiting) return;
     const said = post('you', [el('p', {}, text)]);
-    reply(ask.answer(text));
+    /** @type {import('../src/answers.js').Answer | null} */
+    let answer = null;
+    if (proxy) {
+      waiting = true;
+      // A disabled Ask keeps a form from being sent by Enter, so a question typed meanwhile stays on the line.
+      send.disabled = true;
+      const writing = el(
+        'p',
+        { class: 'ask-writing' },
+        `${ask.name} is writing…`,
+      );
+      log.append(writing);
+      reveal(said);
+      answer = await askProxy(proxy, text, history, {
+        ...holdings,
+        signal: closing.signal,
+      });
+      writing.remove();
+      send.disabled = false;
+      waiting = false;
+      if (closing.signal.aborted) return;
+    }
+    answer ??= ask.answer(text);
+    history.push({ from: 'you', text }, { from: 'them', text: textOf(answer) });
+    reply(answer);
     reveal(said);
   };
 
@@ -145,7 +188,7 @@ export function render(host, { config, open }) {
     event.preventDefault();
     const question = input.value;
     input.value = '';
-    asked(question);
+    void asked(question);
     // After a click on Ask the next question goes to the line too, as a messenger's did.
     backToLine();
   });
@@ -157,7 +200,14 @@ export function render(host, { config, open }) {
     }
   });
 
-  reveal(reply(ask.greeting));
+  reveal(
+    reply(
+      proxy
+        ? { ...ask.greeting, text: [...ask.greeting.text, MODEL] }
+        : ask.greeting,
+    ),
+  );
   // The line takes the focus only while this window still has it: another window opened meanwhile keeps its own.
   if (host.closest('.window')?.contains(document.activeElement)) backToLine();
+  return () => closing.abort();
 }

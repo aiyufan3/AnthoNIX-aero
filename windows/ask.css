@@ -75,6 +75,14 @@
   margin-top: 4px;
 }
 
+/* While a language model answers, as a messenger said that the other side was writing. */
+.window-body .ask-writing {
+  margin: 12px 0 0;
+  color: #45627c;
+  font-size: 12px;
+  font-style: italic;
+}
+
 .command-link {
   display: flex;
   align-items: center;
@@ -151,6 +159,15 @@
   box-shadow: inset 0 0 0 1px #3d7bad;
 }
 
+/* Ask waits while an answer is on its way, grey as a button that could not be pressed was. */
+.ask-form .glass-button:disabled {
+  border-color: #adb2b5;
+  background: #f4f4f4;
+  box-shadow: none;
+  color: #838383;
+  cursor: default;
+}
+
 /* A touch screen zooms into a box written smaller than 16px, and a finger needs room. */
 @media (pointer: coarse) {
   .ask-input {
@@ -182,5 +199,10 @@
 
   .ask-input:focus {
     outline-color: Highlight;
+  }
+
+  .ask-form .glass-button:disabled {
+    border-color: GrayText;
+    color: GrayText;
   }
 }

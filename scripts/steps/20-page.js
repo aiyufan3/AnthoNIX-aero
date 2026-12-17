@@ -77,6 +77,11 @@ export async function run({ root, out, config }) {
       frames.add(String(address));
   }
   values.frames = frames.size ? `; frame-src ${[...frames].join(' ')}` : '';
+  // The proxy that AskAnthony asks, when there is one: the page may send it questions, and talk to nothing else. The
+  // configuration check has made sure that it is a plain address.
+  values.connect = config.proxy
+    ? `; connect-src ${new URL(config.proxy).origin}`
+    : '';
   const template = await readFile(join(root, 'src/page.html'), 'utf8');
   const page = template.replace(/\{\{(\w+)\}\}/g, (_, key) => {
     if (!(key in values))

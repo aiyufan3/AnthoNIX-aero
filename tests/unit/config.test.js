@@ -94,6 +94,41 @@ test('the repository is an https address, or null for none', async () => {
     assert.match((await problems({ repository }))[0], /^repository: /);
 });
 
+test('the proxy is a plain address, or one on this computer, and may be null or left out', async () => {
+  assert.ok(!('proxy' in config));
+  for (const proxy of [
+    null,
+    'https://ask.example.workers.dev',
+    'https://example.com/api/ask',
+    'https://ask.example.com:8443/',
+    'http://localhost:8787',
+    'http://127.0.0.1:8787/ask',
+    'https://localhost:8787',
+  ])
+    assert.deepEqual(await problems({ proxy }), [], String(proxy));
+  // It goes into the page's security policy, so nothing but an address may get in.
+  for (const proxy of [
+    'http://ask.example.com',
+    'ask.example.com',
+    'https://example.com/ask?key=1',
+    'https://example.com/ask#here',
+    'https://name:secret@example.com',
+    "https://example.com/' 'unsafe-inline",
+    'https://example.com; script-src *',
+    'https://example.com/a b',
+    'javascript:alert(1)',
+    'https://',
+    '',
+    3,
+    true,
+  ])
+    assert.match(
+      (await problems({ proxy }))[0] ?? '',
+      /^proxy: /,
+      String(proxy),
+    );
+});
+
 test('each wrong window is named by its place in the list', async () => {
   assert.match((await problems({ windows: [] }))[0], /^windows: /);
   assert.deepEqual(await problems({ windows: [entry, entry] }), [

@@ -150,6 +150,24 @@ test('the page lets into a frame only the addresses its windows name, and a wron
   }
 });
 
+test('the page may talk to the proxy alone, and to nothing when there is none', () => {
+  const policy = () =>
+    /content="(default-src[^"]*)"/.exec(
+      readFileSync(join(out, 'index.html'), 'utf8'),
+    )?.[1] ?? '';
+  assert.equal(build({}).status, 0);
+  assert.doesNotMatch(policy(), /connect-src/);
+  assert.equal(build({ proxy: null }).status, 0);
+  assert.doesNotMatch(policy(), /connect-src/);
+  assert.equal(build({ proxy: 'https://ask.example.com/api/ask' }).status, 0);
+  // The origin alone: the address itself is in the configuration, which the page carries.
+  assert.match(policy(), /; connect-src https:\/\/ask\.example\.com$/);
+  assert.match(site(), /"proxy":"https:\/\/ask\.example\.com\/api\/ask"/);
+  const run = build({ proxy: "https://ask.example.com' 'unsafe-inline" });
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr + run.stdout, /proxy: must be the address/);
+});
+
 test('the startup sound, and the Enter button that plays it, come only when there is one', () => {
   const page = () => readFileSync(join(out, 'index.html'), 'utf8');
   writeFileSync(join(root, 'pictures/hello.mp3'), 'not really a sound');

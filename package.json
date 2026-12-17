@@ -20,7 +20,8 @@
     "test": "node --test \"tests/unit/*.test.js\"",
     "check": "npm run types && npm run lint && npm test && npm run build && npm run budget && npm run scan -- --history --dir dist",
     "e2e": "playwright test",
-    "icons": "node scripts/icons.js"
+    "icons": "node scripts/icons.js",
+    "proxy-check": "node scripts/proxy-check.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

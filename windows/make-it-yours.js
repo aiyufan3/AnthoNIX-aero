@@ -39,6 +39,16 @@ export function render(host) {
       ),
       el('li', {}, 'Run ', code('npm start'), ' to see it.'),
     ),
+    el('h3', {}, 'Let a language model answer'),
+    el(
+      'p',
+      {},
+      'Build the proxy that ',
+      code('docs/proxy.md'),
+      ' describes, which an AI agent can do from that page alone, and put its address in ',
+      code('proxy'),
+      '. AskAnthony answers from the desktop whenever it cannot.',
+    ),
     el('h3', {}, 'Add a window'),
     el(
       'p',
