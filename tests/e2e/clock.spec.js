@@ -1,5 +1,5 @@
 // The time on the taskbar opens the date, a month and a clock face.
-import { arrive, expect, test } from './problems.js';
+import { arriveAt, expect, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
 
@@ -16,11 +16,7 @@ const turned = (page, hand) =>
 
 // The page's clock stands at 9:41:30 and moves only when a test moves it, so that a slow machine sees the same
 // moment as a fast one.
-test.beforeEach(async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-12-16T09:41:29') });
-  await page.clock.pauseAt(new Date('2026-12-16T09:41:30'));
-  await arrive(page);
-});
+test.beforeEach(({ page }) => arriveAt(page, new Date('2026-12-16T09:41:30')));
 
 test('a click on the time shows the date, the month with today marked, and the clock face', async ({
   page,
