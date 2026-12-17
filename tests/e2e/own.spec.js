@@ -1,6 +1,6 @@
 // The site as aero.config.js describes it, whatever that is.
 import config from '../../aero.config.js';
-import { arrive, expect, test } from './problems.js';
+import { arrive, expect, openIcon, test } from './problems.js';
 
 test('every configured window opens from its icon and closes again', async ({
   page,
@@ -11,9 +11,8 @@ test('every configured window opens from its icon and closes again', async ({
   await expect(page.locator('.start-name')).toHaveText(config.name);
   await page.keyboard.press('Escape');
   for (const { id } of config.windows) {
-    const icon = page.locator(`[data-opens="${id}"]`);
     const opened = page.locator(`[data-window="${id}"]`);
-    await icon.click();
+    await openIcon(page, id);
     await expect(opened.locator('.window-body')).not.toBeEmpty();
     await expect(opened.getByRole('alert')).toHaveCount(0);
     await opened.locator('.window-close').click();

@@ -1,4 +1,6 @@
-// The bar at the foot of the screen: the Start button, a button for every open window, and the time.
+// The bar at the foot of the screen: the Start button, a button for every open window, and the time, which opens
+// the calendar.
+import { createClock } from './clock.js';
 import { el } from './dom.js';
 import { tile } from './tile.js';
 
@@ -19,26 +21,16 @@ export function createTaskbar(config, onWindow) {
     el('img', { src: config.logo, alt: '', draggable: 'false' }),
   );
   const strip = el('ul', { class: 'tasks', 'aria-label': 'Open windows' });
-  const clock = el('time', { class: 'clock' });
-  const node = el('footer', { class: 'taskbar' }, start, strip, clock);
-
-  function tick() {
-    const now = new Date();
-    clock.textContent = now.toLocaleTimeString(config.lang, {
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-    clock.dateTime = now.toTimeString().slice(0, 5);
-    clock.title = now.toLocaleDateString(config.lang, { dateStyle: 'full' });
-    setTimeout(tick, 60_000 - (now.getTime() % 60_000));
-  }
-  tick();
+  const clock = createClock(config);
+  const node = el('footer', { class: 'taskbar' }, start, strip, clock.button);
 
   /** @type {Map<string, HTMLButtonElement>} */
   const buttons = new Map();
   return {
     node,
     start,
+    /** What the time opens: it goes into the page beside the Start menu. */
+    flyout: clock.flyout,
     /** @param {string} id */
     button: (id) => buttons.get(id),
     /** @param {import('./types.js').WindowEntry} entry */

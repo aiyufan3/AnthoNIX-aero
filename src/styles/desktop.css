@@ -37,6 +37,8 @@ body {
 button {
   color: inherit;
   font: inherit;
+  /* A second tap is a second press, never a zoom. */
+  touch-action: manipulation;
 }
 
 /* Windows are stacked among themselves in here, so that none can lie over the taskbar or the Start menu. */
@@ -84,7 +86,7 @@ button {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  width: 96px;
+  width: 104px;
   padding: 10px 4px 8px;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -92,12 +94,38 @@ button {
   cursor: pointer;
 }
 
-.icon:hover {
-  border-color: rgb(255 255 255 / 55%);
-  background: linear-gradient(rgb(255 255 255 / 34%), rgb(255 255 255 / 14%));
+/* Only where there is a pointer that hovers: a finger would leave the look behind, like a selection. */
+@media (hover: hover) {
+  .icon:hover {
+    border-color: rgb(255 255 255 / 55%);
+    background: linear-gradient(rgb(255 255 255 / 34%), rgb(255 255 255 / 14%));
+  }
+
+  .icon[aria-selected='true']:hover {
+    background: linear-gradient(rgb(215 238 255 / 78%), rgb(150 205 252 / 62%));
+  }
+}
+
+/* Selected: a pale blue glass over the icon, edged in white and a darker blue, so that it shows on any part of the
+   wallpaper. */
+.icon[aria-selected='true'] {
+  border-color: #fff;
+  background: linear-gradient(rgb(200 230 255 / 70%), rgb(130 190 250 / 55%));
+  box-shadow: 0 0 0 1px rgb(0 60 130 / 55%);
+}
+
+/* The box a drag on the empty desktop draws: pale and see-through, edged in white and a darker blue. */
+.marquee {
+  position: fixed;
+  border: 1px solid #fff;
+  background: rgb(160 210 255 / 32%);
+  box-shadow: 0 0 0 1px rgb(0 60 130 / 60%);
+  pointer-events: none;
 }
 
 button:focus-visible,
+.icon:focus-visible,
+.icon[data-keyed]:focus,
 .window-body :focus-visible {
   outline: 2px solid #fff;
   outline-offset: 1px;
@@ -154,16 +182,21 @@ button:focus-visible,
   border-radius: 6px 6px 50% 50% / 6px 6px 7px 7px;
 }
 
+/* The name under an icon, as the desktops of that time wrote it: white and centred, on no ground of its own, with
+   a dark halo that keeps it legible over any part of the wallpaper. A long name takes two lines at most. */
 .icon-label {
   display: -webkit-box;
   overflow: hidden;
   max-width: 100%;
-  padding: 1px 8px;
-  border-radius: 9px;
-  background: rgb(3 40 82 / 62%);
+  padding: 0 2px;
   color: #fff;
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow:
+    0 0 2px rgb(0 18 45),
+    0 0 4px rgb(0 18 45 / 85%),
+    0 1px 3px rgb(0 0 0 / 75%);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
@@ -180,7 +213,7 @@ button:focus-visible,
   }
 
   .icon {
-    width: 86px;
+    width: 104px;
   }
 }
 
@@ -196,5 +229,20 @@ button:focus-visible,
   .icon,
   .icon-tile {
     border-color: CanvasText;
+  }
+
+  /* Selected is a solid edge; the focus, a dashed ring outside it, so that the two never look alike. */
+  .icon[aria-selected='true'] {
+    border: 2px solid Highlight;
+  }
+
+  .icon:focus-visible,
+  .icon[data-keyed]:focus {
+    outline: 2px dashed CanvasText;
+    outline-offset: 3px;
+  }
+
+  .marquee {
+    border-color: Highlight;
   }
 }

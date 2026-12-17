@@ -36,6 +36,9 @@ export async function run({ root, out, config }) {
   const code = new Set(
     config.windows.flatMap(({ id }) => withImports(root, `windows/${id}.js`)),
   );
+  // A window's own styles, in windows/<id>.css, go along with it; the page links them.
+  for (const { id } of config.windows)
+    if (isFile(root, `windows/${id}.css`)) code.add(`windows/${id}.css`);
 
   const media = (await readdir(join(root, 'windows'), { recursive: true }))
     .map((name) => `windows/${name.split(sep).join('/')}`)

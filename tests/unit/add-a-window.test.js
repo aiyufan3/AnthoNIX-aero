@@ -117,3 +117,16 @@ test('a picture of a window is published once media.json accounts for it', () =>
   assert.equal(build().status, 0);
   assert.ok(existsSync(join(project, 'dist/windows/photo.png')));
 });
+
+test("a window's own styles go along and are linked, and those of a window not in the list stay home", () => {
+  addEntry();
+  addFile('export function render(host) { host.className = "notes"; }');
+  writeFileSync(join(project, 'windows/notes.css'), '.notes { color: red; }');
+  writeFileSync(join(project, 'windows/elsewhere.css'), '.x { color: blue; }');
+  assert.equal(build().status, 0);
+  assert.ok(existsSync(join(project, 'dist/windows/notes.css')));
+  assert.ok(!existsSync(join(project, 'dist/windows/elsewhere.css')));
+  const page = readFileSync(join(project, 'dist/index.html'), 'utf8');
+  assert.match(page, /<link rel="stylesheet" href="windows\/notes\.css" \/>/);
+  assert.doesNotMatch(page, /elsewhere\.css/);
+});
