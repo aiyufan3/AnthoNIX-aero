@@ -179,12 +179,15 @@ Object.assign(window, {
         import('../content/projects.js'),
         import('../content/notes.js'),
       ]);
-      return answerer({
-        config,
-        person: person.default,
-        projects: projects.default,
-        notes: notes.default,
-      }).answer(String(question));
+      // A copy: what a program does with the answer never reaches the windows.
+      return structuredClone(
+        answerer({
+          config,
+          person: person.default,
+          projects: projects.default,
+          notes: notes.default,
+        }).answer(String(question)),
+      );
     },
     ready,
   }),

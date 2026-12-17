@@ -107,6 +107,14 @@ test('window.aero lists the windows, opens and closes them by name, and says whe
     /** @type {any} */ (window).aero.ask('What is the meaning of life?'),
   );
   expect(nothing.known).toBe(false);
+  // What a program does with an answer stays with the program.
+  const links = await page.evaluate(async () => {
+    const aero = /** @type {any} */ (window).aero;
+    const reach = await aero.ask('How can I get in touch?');
+    reach.links.length = 0;
+    return (await aero.ask('How can I get in touch?')).links.length;
+  });
+  expect(links).toBe(person.links.length);
 });
 
 test('content.json and llms.txt are there for programs, as JSON and as text', async ({

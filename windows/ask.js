@@ -64,22 +64,42 @@ export function render(host, { config, open }) {
     return button;
   };
 
+  /** Where the focus would bring up a keyboard over the answers. */
+  const touch = () => matchMedia('(pointer: coarse)').matches;
+  /** The line takes the focus, where that brings up no keyboard. */
+  const backToLine = () => {
+    if (!touch()) input.focus({ preventScroll: true });
+  };
+
   /** @param {'you' | 'them'} from @param {Node[]} said */
   const post = (from, said) => {
-    log.append(
+    const message = el(
+      'div',
+      { class: `ask-message ask-${from}` },
       el(
-        'div',
-        { class: `ask-message ask-${from}` },
-        el(
-          'p',
-          { class: 'ask-who' },
-          from === 'you' ? 'You say:' : `${ask.name} says:`,
-        ),
-        el('div', { class: 'ask-said' }, ...said),
+        'p',
+        { class: 'ask-who' },
+        from === 'you' ? 'You say:' : `${ask.name} says:`,
       ),
+      el('div', { class: 'ask-said' }, ...said),
     );
+    log.append(message);
     while (log.childElementCount > KEEP) log.firstElementChild?.remove();
-    log.scrollTop = log.scrollHeight;
+    return message;
+  };
+
+  /**
+   * Shows the newest exchange: all of it when it fits, or else from its start down, so that a long answer is read
+   * from its first line.
+   * @param {HTMLElement} start
+   */
+  const reveal = (start) => {
+    const at =
+      start.getBoundingClientRect().top -
+      log.getBoundingClientRect().top +
+      log.scrollTop;
+    log.scrollTop =
+      log.scrollHeight - at <= log.clientHeight ? log.scrollHeight : at - 6;
   };
 
   /** @param {import('../src/answers.js').Answer} answer */
@@ -92,12 +112,12 @@ export function render(host, { config, open }) {
         ? ask.suggestions.map((question) =>
             command(question, () => {
               asked(question);
-              input.focus({ preventScroll: true });
+              backToLine();
             }),
           )
         : []),
     ];
-    post('them', [
+    return post('them', [
       ...answer.text.map((block) =>
         typeof block === 'string'
           ? el('p', {}, block)
@@ -116,8 +136,9 @@ export function render(host, { config, open }) {
   const asked = (question) => {
     const text = question.trim();
     if (!text) return;
-    post('you', [el('p', {}, text)]);
+    const said = post('you', [el('p', {}, text)]);
     reply(ask.answer(text));
+    reveal(said);
   };
 
   form.addEventListener('submit', (event) => {
@@ -125,6 +146,8 @@ export function render(host, { config, open }) {
     const question = input.value;
     input.value = '';
     asked(question);
+    // After a click on Ask the next question goes to the line too, as a messenger's did.
+    backToLine();
   });
   input.addEventListener('keydown', (event) => {
     // A question being typed goes first; on an empty line Escape closes the window, as it does any other.
@@ -134,12 +157,7 @@ export function render(host, { config, open }) {
     }
   });
 
-  reply(ask.greeting);
-  // The line takes the focus only while this window still has it, and not on a touch screen, where it would bring
-  // up the keyboard over the answers before anything was asked.
-  if (
-    !matchMedia('(pointer: coarse)').matches &&
-    host.closest('.window')?.contains(document.activeElement)
-  )
-    input.focus({ preventScroll: true });
+  reveal(reply(ask.greeting));
+  // The line takes the focus only while this window still has it: another window opened meanwhile keeps its own.
+  if (host.closest('.window')?.contains(document.activeElement)) backToLine();
 }

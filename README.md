@@ -24,9 +24,9 @@ forked, and to be read and driven by AI agents.
 - **A startup screen** where bubbles rise towards the light, to a sound made
   for it. Escape skips it.
 - **AskAnthony**, an assistant that answers questions about the person and the
-  desktop from what its windows hold: it quotes and lists, opens the window that
-  says more, and says so when nothing here answers. It needs no server and no
-  model.
+  desktop from what its windows hold: it quotes and lists, and opens the window
+  that says more. When it is not sure, it says it cannot find the answer
+  rather than guess. It needs no server and no model.
 - **A Shell window**, a command line for anyone who would rather type: `dir`,
   `start`, `type`, `ask`, `date` and more.
 - **Your content as data.** A person, their projects and their notes live in

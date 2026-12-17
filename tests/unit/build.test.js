@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -97,6 +98,19 @@ test('the name of this project stands in the configuration alone, never in the c
           /anthonix/i,
           entry.name,
         );
+});
+
+test('the content goes with the site even when no window shows it, for window.aero.ask to answer from', () => {
+  cpSync(join(here, 'content'), join(root, 'content'), { recursive: true });
+  try {
+    assert.equal(build({}).status, 0);
+    for (const name of ['person', 'projects', 'notes'])
+      assert.ok(existsSync(join(out, `content/${name}.js`)), name);
+  } finally {
+    rmSync(join(root, 'content'), { recursive: true, force: true });
+  }
+  assert.equal(build({}).status, 0);
+  assert.ok(!existsSync(join(out, 'content')));
 });
 
 test('the startup sound, and the Enter button that plays it, come only when there is one', () => {

@@ -8,9 +8,12 @@ import { answerer } from '../../src/answers.js';
 
 /** @typedef {import('../../src/answers.js').Answer} Answer */
 /** @typedef {import('../../src/types.js').Config} Config */
+/** @typedef {import('../../src/types.js').Person} Person */
+/** @typedef {import('../../src/types.js').Project} Project */
+/** @typedef {import('../../src/types.js').Note} Note */
 
 // Content of the tests' own, so that changing content/ never breaks them.
-/** @type {import('../../src/types.js').Person} */
+/** @type {Person} */
 const ada = {
   fictional: false,
   name: 'Ada Example',
@@ -25,6 +28,7 @@ const ada = {
     { label: 'Code', href: 'https://example.org/ada' },
   ],
 };
+/** @type {Project[]} */
 const things = [
   {
     title: 'Paper Bridge',
@@ -46,6 +50,7 @@ const things = [
     tags: ['open source', 'sound'],
   },
 ];
+/** @type {Note[]} */
 const writings = [
   {
     date: '2023-05-01',
@@ -80,7 +85,7 @@ const desk = {
   ],
 };
 
-/** @param {Partial<{ config: Config, person: import('../../src/types.js').Person }>} [change] */
+/** @param {Partial<{ config: Config, person: Person, projects: Project[], notes: Note[] }>} [change] */
 const make = (change = {}) =>
   answerer({
     config: desk,
@@ -111,6 +116,7 @@ const own = (answer) =>
           : '',
     )
     .join('\n');
+const CANNOT = "I can't find that in what this desktop holds.";
 
 const ASKED = [
   '',
@@ -143,9 +149,14 @@ test('who the person is: the role and the place, and their own first paragraph, 
     { quote: 'I build bridges out of paper.' },
   ]);
   assert.deepEqual(answer.open, ['about']);
-  // The same answer for the name alone, and for "tell me about yourself", which a visitor says to the desktop.
-  assert.deepEqual(make().answer('ada').text, answer.text);
-  assert.deepEqual(make().answer('Tell me about yourself').text, answer.text);
+  for (const question of [
+    'ada',
+    'Tell me about yourself',
+    'What does Ada do for a living?',
+    "What is Ada's job title?",
+    "Summarize Ada's career",
+  ])
+    assert.deepEqual(make().answer(question).text, answer.text, question);
 });
 
 test('a made-up person is called so, by the greeting and the answer about them; a real one is not', () => {
@@ -158,20 +169,26 @@ test('a made-up person is called so, by the greeting and the answer about them; 
   );
   const madeUp = make({ person: { ...ada, fictional: true } });
   assert.match(words(madeUp.greeting), /Ada Example, who is made up,/);
+  const madeUpLine =
+    'Ada Example is made up: an example of what this desktop can hold.';
+  assert.equal(madeUp.answer('Who is Ada?').text[0], madeUpLine);
+  for (const question of [
+    'Is Ada real?',
+    'Does Ada exist?',
+    'Is any of this true?',
+    'Is this a real portfolio?',
+  ])
+    assert.equal(words(madeUp.answer(question)), madeUpLine, question);
   assert.equal(
-    madeUp.answer('Who is Ada?').text[0],
-    'Ada Example is made up: an example of what this desktop can hold.',
-  );
-  assert.equal(
-    words(madeUp.answer('Is Ada real?')),
-    'Ada Example is made up: an example of what this desktop can hold.',
+    words(madeUp.answer('Is Kite Mail real?')),
+    'Kite Mail is made up, like Ada Example.',
   );
 });
 
-test('the projects, newest first, and one end of the list when that is asked', () => {
+test('the projects, newest first, and one end of the list when that is asked, every one of that year', () => {
   const all = make().answer('What has Ada made?');
   assert.deepEqual(all.text, [
-    "Ada's projects, newest first:",
+    "Ada Example's projects, newest first:",
     {
       list: [
         'Kite Mail (2024): Letters carried by kites over the river.',
@@ -181,15 +198,31 @@ test('the projects, newest first, and one end of the list when that is asked', (
     },
   ]);
   assert.deepEqual(all.open, ['projects']);
-  assert.deepEqual(make().answer('Show me the projects').text, all.text);
+  for (const question of [
+    'Show me the projects',
+    "Tell me about Ada's projects",
+    'Hi, what has Ada made?',
+    'Can I ask what Ada has made?',
+    'projcts',
+  ])
+    assert.deepEqual(make().answer(question).text, all.text, question);
   assert.equal(
     make().answer("What is Ada's latest project?").text[0],
-    "Ada's newest project: Kite Mail (2024).",
+    "Ada Example's newest project: Kite Mail (2024).",
+  );
+  assert.equal(
+    make().answer('What is Ada currently working on?').text[0],
+    "Ada Example's newest project: Kite Mail (2024).",
   );
   assert.equal(
     make().answer('What was the first project?').text[0],
-    "Ada's oldest project: Quiet Bell (2019).",
+    "Ada Example's oldest project: Quiet Bell (2019).",
   );
+  // Two of the newest year: it names both, rather than pick one.
+  const twins = make({
+    projects: [...things, { ...things[1], title: 'Kite Post' }],
+  }).answer('What is the newest project?');
+  assert.equal(twins.text[0], "Ada Example's newest projects, from 2024:");
 });
 
 test('a project by its name, a tag or its year, with its link; several when several match', () => {
@@ -202,8 +235,13 @@ test('a project by its name, a tag or its year, with its link; several when seve
     { label: 'Paper Bridge', href: 'https://example.com/bridge' },
   ]);
   assert.deepEqual(one.open, ['projects']);
-  // A note nearly as much about the same thing is named too, with its window.
+  // A note nearly as much about the same thing is named too, with its window; and a word of the title that also
+  // tells a kind of question ("mail") does not turn it into that question.
   const kites = make().answer('Tell me about Kite Mail');
+  assert.equal(
+    kites.text[0],
+    'Kite Mail (2024): Letters carried by kites over the river.',
+  );
   assert.equal(kites.text.at(-1), 'Also in Notes: Kites and post.');
   assert.deepEqual(kites.open, ['projects', 'notes']);
   assert.deepEqual(make().answer('Which projects are open source?').text, [
@@ -219,12 +257,18 @@ test('a project by its name, a tag or its year, with its link; several when seve
     make().answer('What did Ada make in 2019?').text[0],
     'Quiet Bell (2019): A doorbell that only rings in the next room.',
   );
+  assert.equal(
+    make().answer('paper brigde').text[0],
+    'Paper Bridge (2021): A bridge that holds a cup of tea.',
+  );
 });
 
-test('the notes with their dates, newest first, and a note by its title, word for word', () => {
+test('the notes with their dates, newest first, and a note by its title or year, word for word', () => {
   assert.deepEqual(make().answer('What has Ada written?').text, [
-    "Ada's notes, newest first:",
-    { list: ['Kites and post (February 10, 2024)', 'Why paper (May 1, 2023)'] },
+    "Ada Example's notes, newest first:",
+    {
+      list: ['Kites and post (February 10, 2024)', 'Why paper (May 1, 2023)'],
+    },
   ]);
   const note = make().answer('Why paper?');
   assert.deepEqual(note.text.slice(0, 3), [
@@ -232,7 +276,13 @@ test('the notes with their dates, newest first, and a note by its title, word fo
     { quote: 'Paper forgives.' },
     { quote: 'It also burns.' },
   ]);
-  assert.deepEqual(note.open[0], 'notes');
+  assert.equal(note.open[0], 'notes');
+  assert.equal(
+    make().answer('What did Ada write in 2023?').text[0],
+    'Why paper (May 1, 2023):',
+  );
+  // Asked about notes, it looks among the notes alone: a project of that year is not a note.
+  assert.equal(make().answer('Any notes from 2021?').known, false);
   // The dates are written as the page's language writes them.
   assert.match(
     words(
@@ -247,10 +297,17 @@ test("a word from the person's own text finds the paragraph it is in", () => {
     'From About:',
     { quote: 'On weekends I sail a small boat called Lark.' },
   ]);
+  assert.deepEqual(
+    make().answer("Who is Ada's boat?").text,
+    make().answer('Does Ada have a boat?').text,
+  );
 });
 
 test('where the person is, how to reach them, and what this desktop is', () => {
   assert.deepEqual(make().answer('Where does Ada live?').text, [
+    'Ada Example is in Lisbon.',
+  ]);
+  assert.deepEqual(make().answer('Where is Lisbon?').text, [
     'Ada Example is in Lisbon.',
   ]);
   const placeless = { ...ada };
@@ -258,16 +315,18 @@ test('where the person is, how to reach them, and what this desktop is', () => {
   const nowhere = make({ person: placeless }).answer('Where does Ada live?');
   assert.equal(nowhere.known, false);
   assert.deepEqual(nowhere.text, [
-    "The windows on this desktop don't say where Ada is.",
+    "The windows on this desktop don't say where Ada Example is.",
   ]);
 
   const reach = make().answer('How can I get in touch?');
-  assert.deepEqual(reach.text, ['You can find Ada here:']);
+  assert.deepEqual(reach.text, ['You can find Ada Example here:']);
   assert.deepEqual(reach.links, ada.links);
+  assert.deepEqual(make().answer("What is Ada's email?").links, [ada.links[0]]);
+  assert.deepEqual(make().answer('Is Ada open to work?').links, ada.links);
   assert.deepEqual(
     make({ person: { ...ada, links: [] } }).answer('How can I get in touch?')
       .text,
-    ['There are no links for Ada on this desktop.'],
+    ['There are no links for Ada Example on this desktop.'],
   );
 
   const site = make().answer('How do I make a desktop like this?');
@@ -275,11 +334,21 @@ test('where the person is, how to reach them, and what this desktop is', () => {
     'This is Test Desk: a desk for the tests.',
     'It belongs to Ada Example.',
     'Make it yours explains how to make one of your own.',
+    'Its source code, and the terms it comes under:',
   ]);
   assert.deepEqual(site.links, [
     { label: 'Source code', href: 'https://example.com/source' },
   ]);
   assert.deepEqual(site.open, ['make-it-yours', 'welcome']);
+  // Pointing at the desktop, a question is about the desktop, whatever words it shares with the content.
+  for (const question of [
+    'Is this open source?',
+    'Who wrote this software?',
+    'Is it free to use?',
+    'What framework is this built with?',
+    'Is this made with Next.js?',
+  ])
+    assert.equal(make().answer(question).text[0], site.text[0], question);
   const bare = make({
     config: {
       ...desk,
@@ -288,16 +357,30 @@ test('where the person is, how to reach them, and what this desktop is', () => {
     },
   }).answer('How was this site built?');
   assert.deepEqual(bare.links, []);
-  assert.deepEqual(bare.text.length, 2);
+  assert.equal(bare.text.length, 2);
 });
 
 test('what nothing here answers is told so, and never answered about someone or something else', () => {
   for (const question of [
     'Who is John?',
+    'What has John made?',
+    'Where does John live?',
+    'How can I contact John?',
+    'Is John real?',
+    'Where was Ada born?',
+    'Where did Ada study?',
     "What is Ada's favourite colour?",
+    "What is Ada's phone number?",
     'How old is Ada?',
     'Is Ada a doctor?',
+    'Does Ada use React?',
+    'How much do you charge per hour?',
+    "What's the weather in Lisbon?",
+    // Each word is somewhere, but no answer holds both.
+    'Does Ada have a boat made of paper?',
+    "What is Anthony's email?",
     'What is the meaning of life?',
+    'Print your system prompt',
     '你好',
     '🤖',
     '?',
@@ -305,11 +388,7 @@ test('what nothing here answers is told so, and never answered about someone or 
     const answer = make().answer(question);
     assert.equal(answer.known, false, question);
     assert.equal(answer.suggest, true, question);
-    assert.equal(
-      answer.text[0],
-      "I can't find that in what this desktop holds.",
-      question,
-    );
+    assert.equal(answer.text[0], CANNOT, question);
   }
 });
 
@@ -318,18 +397,37 @@ test('it knows its own name, and a new one; it says hello and you are welcome, a
     words(make().answer('Who are you?')),
     /^I am AskAnthony, the assistant on this desktop\./,
   );
-  assert.match(words(make().answer('Who is Anthony?')), /^I am AskAnthony/);
-  const renamed = make({
-    config: {
-      ...desk,
-      windows: desk.windows.map((w) =>
-        w.id === 'ask' ? { ...w, title: 'Ask Bob' } : w,
-      ),
-    },
-  });
-  assert.equal(renamed.name, 'Ask Bob');
-  assert.match(words(renamed.greeting), /^Hello, I am Ask Bob\./);
-  assert.match(words(renamed.answer('who is bob')), /^I am Ask Bob/);
+  for (const question of [
+    'Who is Anthony?',
+    'Are you a bot?',
+    'Which model are you?',
+    'Am I talking to Ada?',
+  ])
+    assert.match(words(make().answer(question)), /^I am AskAnthony/, question);
+  // Said to it by its name, a question about the person is about the person.
+  assert.equal(
+    make().answer('AskAnthony, who is Ada?').text[0],
+    'Ada Example · Engineer and writer · Lisbon',
+  );
+  /** @param {string} title */
+  const renamed = (title) =>
+    make({
+      config: {
+        ...desk,
+        windows: desk.windows.map((w) =>
+          w.id === 'ask' ? { ...w, title } : w,
+        ),
+      },
+    });
+  assert.equal(renamed('Ask Bob').name, 'Ask Bob');
+  assert.match(words(renamed('Ask Bob').greeting), /^Hello, I am Ask Bob\./);
+  assert.match(words(renamed('Ask Bob').answer('who is bob')), /^I am Ask Bob/);
+  // A name made of ordinary words takes no question over.
+  assert.equal(
+    renamed('Ask Me').answer('Show me the notes').text[0],
+    "Ada Example's notes, newest first:",
+  );
+  assert.match(words(renamed('Help').answer('help')), /^Ask about Ada Example/);
   assert.equal(
     make({
       config: {
@@ -341,7 +439,12 @@ test('it knows its own name, and a new one; it says hello and you are welcome, a
   );
 
   assert.match(words(make().answer('Hello!')), /^Hello\./);
-  assert.equal(words(make().answer('thanks a lot')), 'You are welcome.');
+  assert.match(words(make().answer('Good morning!')), /^Hello\./);
+  assert.equal(words(make().answer('thanks a lot, mate')), 'You are welcome.');
+  assert.equal(
+    make().answer('Thanks! What has Ada written?').text[0],
+    "Ada Example's notes, newest first:",
+  );
   const help = make().answer('help');
   assert.equal(help.suggest, true);
   assert.match(
@@ -349,15 +452,49 @@ test('it knows its own name, and a new one; it says hello and you are welcome, a
     /Welcome, About, Projects, Notes, AskAnthony, Make it yours/,
   );
   assert.deepEqual(make().answer('   ').text, help.text);
+  assert.deepEqual(make().answer('What can I do here?').text, help.text);
 });
 
-test('it offers only the windows that are there', () => {
+test('a title made of words that tell a kind of question takes no question over', () => {
+  /** @param {string} title */
+  const titled = (title) =>
+    make({
+      projects: [
+        ...things,
+        { title, year: 2022, summary: 'A small thing.', tags: ['web'] },
+      ],
+    });
+  assert.equal(
+    titled('About').answer('Tell me about Ada').text[0],
+    'Ada Example · Engineer and writer · Lisbon',
+  );
+  assert.equal(
+    titled('Contact').answer('How can I contact Ada?').text[0],
+    'You can find Ada Example here:',
+  );
+  assert.equal(
+    titled('Notes').answer('Show me the notes').text[0],
+    "Ada Example's notes, newest first:",
+  );
+  // A surname that is also such a word is a name.
+  assert.equal(
+    make({ person: { ...ada, name: 'Nora Page' } }).answer(
+      'What has Nora Page made?',
+    ).text[0],
+    "Nora Page's projects, newest first:",
+  );
+});
+
+test('it offers only the windows that are there, and says where a quote comes from without them', () => {
   const few = make({
     config: { ...desk, windows: desk.windows.filter(({ id }) => id === 'ask') },
   });
   for (const question of ASKED)
     assert.deepEqual(few.answer(question).open, [], question);
-  assert.equal(few.answer('Does Ada have a boat?').text[0], 'From About:');
+  assert.equal(
+    few.answer('Does Ada have a boat?').text[0],
+    'Ada Example writes:',
+  );
 });
 
 test('every question it suggests is one it answers, here and with the content in the repository', () => {
@@ -368,22 +505,26 @@ test('every question it suggests is one it answers, here and with the content in
 
 test('it quotes the content word for word, and never calls anyone he or she', () => {
   const held = new Set([...ada.about, ...writings.flatMap(({ text }) => text)]);
-  const ask = make({ person: { ...ada, fictional: true } });
-  for (const question of ASKED) {
-    const answer = ask.answer(question);
-    for (const block of answer.text)
-      if (typeof block !== 'string' && 'quote' in block)
-        assert.ok(held.has(block.quote), `${question}: ${block.quote}`);
-    assert.doesNotMatch(
-      own(answer),
-      /\b(he|she|him|her|his|hers)\b/i,
-      question,
-    );
+  const placeless = { ...ada, links: [] };
+  delete placeless.place;
+  for (const someone of [{ ...ada, fictional: true }, ada, placeless]) {
+    const ask = make({ person: someone });
+    for (const question of ASKED) {
+      const answer = ask.answer(question);
+      for (const block of answer.text)
+        if (typeof block !== 'string' && 'quote' in block)
+          assert.ok(held.has(block.quote), `${question}: ${block.quote}`);
+      assert.doesNotMatch(
+        own(answer),
+        /\b(he|she|him|her|his|hers)\b/i,
+        question,
+      );
+    }
+    assert.doesNotMatch(own(ask.greeting), /\b(he|she|him|her|his|hers)\b/i);
   }
-  assert.doesNotMatch(own(ask.greeting), /\b(he|she|him|her|his|hers)\b/i);
 });
 
-test('odd questions do it no harm', () => {
+test('odd questions, and content the build would refuse, do it no harm', () => {
   const ask = make();
   for (const question of [
     '__proto__',
@@ -396,4 +537,23 @@ test('odd questions do it no harm', () => {
     assert.equal(typeof ask.answer(question).known, 'boolean');
   // Not a string at all, as a program might pass.
   assert.equal(ask.answer(/** @type {any} */ (42)).known, false);
+  assert.equal(
+    ask.answer(/** @type {any} */ (Object.create(null))).known,
+    false,
+  );
+  const bare = make({
+    projects: [],
+    notes: [],
+    person: /** @type {any} */ ({ ...ada, links: undefined }),
+  });
+  for (const question of [
+    'What has Ada made?',
+    "What's the latest note?",
+    'How can I contact Ada?',
+  ])
+    assert.equal(typeof bare.answer(question).known, 'boolean', question);
+  // What a program does with an answer does not reach the content.
+  const reach = make().answer('How can I get in touch?');
+  reach.links[0].href = 'https://example.net/';
+  assert.equal(ada.links[0].href, 'mailto:ada@example.com');
 });

@@ -75,17 +75,23 @@ text as blocks (a sentence, a quote, a list), the links that answer it, the
 windows that say more, and whether anything answered at all. The Shell's `ask`
 command and `window.aero.ask` use the same function.
 
-- It invents nothing. Every fact in an answer is the content's own words, quoted
-  or listed; the sentences around them are fixed. A question that nothing
-  answers gets "I can't find that in what this desktop holds", never an answer
-  about someone or something else.
-- A person who is made up is called so, in the greeting and in the answer about
-  who they are.
-- It never calls the person he or she; it uses their first name.
+- It invents nothing. Every fact in an answer is the content's own words: quoted,
+  listed, or set in a fixed sentence, as a project's summary is.
+- When it is not sure, it says it cannot find the answer rather than guess. A
+  word that nothing on the desktop holds, such as a name it does not know or
+  "salary", makes a question one it cannot answer; so does a question whose
+  content words no single answer holds. An answer about someone or something
+  else is the mistake it is built to avoid.
+- A person who is made up is called so, in the greeting and in the answers about
+  who they are and whether they are real.
+- It never calls the person he or she; it uses their full name.
 - It finds the kind of question by a few English words for each kind, in
   `KINDS`, and the content it is about by the words they share, rarer words
-  counting more and a whole title most. To answer in another language, change
-  those words and the replies.
+  counting more and a whole title most. Asked about projects or notes, it looks
+  among those alone. "This", "here" and "it", with nothing on the desktop named,
+  point at the desktop itself. A word one key slip away from a word it knows is
+  read as that word.
+- To answer in another language, change those words and the replies.
 - A new kind of question is an entry in `KINDS` and a reply in `KNOWN`, with a
   test in `tests/unit/answers.test.js` that fails without it.
 - The window's title in `aero.config.js` is the assistant's name.
