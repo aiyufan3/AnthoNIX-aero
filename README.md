@@ -9,7 +9,7 @@ forked, and to be read and driven by AI agents.
 
 **[Open the live desktop](https://rockaneroll.github.io/AnthoNIX-aero/)**
 
-![The desktop with the About and Projects windows open over the sea](docs/screenshots/desktop.jpg)
+![AnthoNIX Aero, a Frutiger Aero desktop for the web: its logo beside the desktop, with the About and Projects windows open over the sea](docs/social-preview.png)
 
 ## What is in it
 
@@ -40,9 +40,9 @@ forked, and to be read and driven by AI agents.
   for scripts, which can ask questions too.
 - **For every reader.** The keyboard reaches every window, icon and menu, and
   it all works with less motion and with the reader's own colours. A strict
-  Content Security Policy that lets in the page's own files, and YouTube's
-  player in a frame for Music, and under 80 KB of compressed code on the first
-  visit.
+  Content Security Policy that lets in the page's own files, YouTube's player
+  in a frame for Music, and your proxy if you add one; and under 80 KB of
+  compressed code on the first visit.
 
 | The startup screen                                                               | A box selection, and the calendar                                                                                                                                                                                                                                                           |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,16 +52,21 @@ forked, and to be read and driven by AI agents.
 | **The Shell window**                                                             | **On a phone**                                                                                                                                                                                                                                                                              |
 | ![The Shell window listing notes](docs/screenshots/shell.jpg)                    | <img src="docs/screenshots/phone.jpg" alt="About as a sheet on a phone" width="30%"> <img src="docs/screenshots/phone-ask.jpg" alt="AskAnthony listing the projects on a phone" width="30%"> <img src="docs/screenshots/phone-startup.jpg" alt="The startup screen on a phone" width="30%"> |
 
-Under construction: answers from a language model, through a proxy that you
-deploy yourself, come next. Without one, AskAnthony goes on answering as it
-does now.
+AskAnthony can also have a language model answer, through a small proxy of
+your own that keeps the model's key. This repository holds none:
+[docs/proxy.md](docs/proxy.md) is the brief for building one, written so that
+an AI coding agent can build it from that page alone, with a check that says
+whether it keeps to the brief. Without a proxy, AskAnthony answers from the
+desktop, as it does here.
 
 ## Make it yours
 
 1. Fork this repository, or press **Use this template**.
 2. In `aero.config.js`, change the name, the texts and the tint, and set
    `repository` to your own address. The pictures, the startup sound and the
-   list of windows are there too.
+   list of windows are there too. At the top of this README, point the CI badge
+   and the link to the live desktop at your own repository and site, and change
+   the picture, which shows this project's name and logo.
 3. Put yourself in `content/`: `person.js`, `projects.js` and `notes.js`. Set
    `fictional` to `false` in `person.js`. A new project or note is one more
    entry in its file, and AskAnthony knows it at once. To give the assistant
@@ -73,6 +78,9 @@ does now.
    tab. Every push to `main` then publishes the site.
 5. When you are ready to be found, set `listed` to `true` in `aero.config.js`.
    Until then the page asks search engines to stay away.
+6. To have a language model answer too, build the proxy that
+   [docs/proxy.md](docs/proxy.md) describes, yourself or with an AI agent, and
+   set `proxy` in `aero.config.js` to its address.
 
 `npm run build` checks these files, and names the file, the entry and the field
 when something is wrong.
@@ -152,7 +160,7 @@ Then open the address it prints. To work on the code, run `npm install`, then
 | `brand/`         | The default logo, its icons and the wallpaper, with terms of their own |
 | `sounds/`        | The startup sound, made from sine waves and noise                      |
 | `scripts/steps/` | The build: small numbered steps, run in order                          |
-| `docs/`          | The pictures in this file                                              |
+| `docs/`          | The pictures in this file, and the brief for a proxy                   |
 
 ## Licence
 
