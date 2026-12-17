@@ -122,3 +122,27 @@ test('in llms.txt, words that look like Markdown stay words', () => {
   assert.ok(text.includes('Tags: \\*bold\\*.'));
   assert.doesNotMatch(text, /^# Not a heading/m);
 });
+
+test('in llms.txt, a note never becomes a list, a rule, a struck word or an entity', () => {
+  const project = copyProject();
+  writeFileSync(
+    join(project, 'content/notes.js'),
+    `export default ${JSON.stringify([
+      {
+        date: '2026-01-02',
+        title: 'Marks',
+        text: ['1. first', '- item', '+ more', '---', '~~gone~~', 'AT&amp;T'],
+      },
+    ])};`,
+  );
+  const { text } = built(project);
+  for (const line of [
+    '1\\. first',
+    '\\- item',
+    '\\+ more',
+    '\\---',
+    '\\~\\~gone\\~\\~',
+    'AT\\&amp;T',
+  ])
+    assert.ok(text.split('\n').includes(line), line);
+});
