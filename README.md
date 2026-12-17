@@ -30,9 +30,10 @@ forked, and to be read and driven by AI agents.
 - **Ready for AI agents.** `AGENTS.md` for the code, `content.json` and
   `llms.txt` for the content, links such as `./#projects`, and `window.aero`
   for scripts.
-- **For every reader.** Everything works from the keyboard, with less motion
-  and with the reader's own colours. A strict Content Security Policy, and
-  under 80 KB of code on the first visit.
+- **For every reader.** The keyboard reaches every window, icon and menu, and
+  it all works with less motion and with the reader's own colours. A strict
+  Content Security Policy, and under 80 KB of compressed code on the first
+  visit.
 
 | The startup screen                                              | A box selection, and the calendar                                                                                                                                                   |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -54,6 +55,8 @@ Under construction: an assistant comes next.
 4. In your repository, open **Settings → Pages** and choose **GitHub Actions**
    as the source. A fork also needs its workflows turned on, in the **Actions**
    tab. Every push to `main` then publishes the site.
+5. When you are ready to be found, set `listed` to `true` in `aero.config.js`.
+   Until then the page asks search engines to stay away.
 
 `npm run build` checks these files, and names the file, the entry and the field
 when something is wrong.
@@ -81,17 +84,17 @@ files, the history and the built site.
 
 ## Use it
 
-| To               | With a mouse                                                                   | With keys                                                       | On a phone                    |
-| ---------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------- | ----------------------------- |
-| Select icons     | Click one; Ctrl or ⌘ and click for more; Shift and click for a run; drag a box | Arrow keys; Shift and arrows for a run; Ctrl or ⌘ and A for all |                               |
-| Open             | Double-click an icon                                                           | Enter                                                           | Tap an icon                   |
-| Move a window    | Drag the title bar                                                             | Arrow keys, while the window has the focus                      |                               |
-| Size a window    | Drag an edge or a corner                                                       | Shift and arrow keys                                            | Pull the title bar up or down |
-| Fill a half      | Drag to the left or right edge and wait a moment                               |                                                                 |                               |
-| Fill the desktop | Drag to the top, or double-click the title bar                                 | The button in the title bar                                     | The button in the title bar   |
-| See the calendar | Click the time                                                                 | Tab to the time, then Enter                                     | Tap the time                  |
-| Skip the startup | Click                                                                          | Escape                                                          | Tap                           |
-| Close            | The red button                                                                 | Escape                                                          | The red button                |
+| To                         | With a mouse                                                                   | With keys                                                       | On a phone                                  |
+| -------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------- |
+| Select icons               | Click one; Ctrl or ⌘ and click for more; Shift and click for a run; drag a box | Arrow keys; Shift and arrows for a run; Ctrl or ⌘ and A for all |                                             |
+| Open                       | Double-click an icon                                                           | Enter                                                           | Tap an icon                                 |
+| Move a window              | Drag the title bar                                                             | Arrow keys, while the window has the focus                      |                                             |
+| Size a window              | Drag an edge or a corner                                                       | Shift and arrow keys                                            | Pull the title bar up or down               |
+| Fill a half                | Drag to the left or right edge and wait a moment                               |                                                                 |                                             |
+| Fill the desktop           | Drag to the top, or double-click the title bar                                 | The button in the title bar                                     | The button in the title bar                 |
+| See the calendar           | Click the time                                                                 | Tab to the time, then Enter                                     | Tap the time                                |
+| Start, or skip the startup | Click to start it; click again to skip the rest                                | Enter to start it; Escape to skip it                            | Tap to start it; tap again to skip the rest |
+| Close                      | The red button                                                                 | Escape                                                          | The red button                              |
 
 ## For AI agents
 
