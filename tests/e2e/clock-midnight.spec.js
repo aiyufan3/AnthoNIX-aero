@@ -4,7 +4,9 @@ import { arrive, expect, test } from './problems.js';
 test('past midnight on the last day of the year the calendar shows the new month, with today marked', async ({
   page,
 }) => {
-  await page.clock.install({ time: new Date('2026-12-31T23:59:57') });
+  // Standing still until the test moves it, however slow the machine.
+  await page.clock.install({ time: new Date('2026-12-31T23:59:56') });
+  await page.clock.pauseAt(new Date('2026-12-31T23:59:57'));
   await arrive(page);
   await page.locator('.clock').click();
   const flyout = page.locator('.clock-flyout');
