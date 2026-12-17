@@ -119,8 +119,10 @@
   transition: background-color 150ms;
 }
 
-.startup-enter:hover {
-  background-color: rgb(40 110 170 / 45%);
+@media (hover: hover) {
+  .startup-enter:hover {
+    background-color: rgb(40 110 170 / 45%);
+  }
 }
 
 .startup:not([data-state]) .startup-enter {

@@ -49,9 +49,14 @@
   filter: drop-shadow(0 1px 3px rgb(0 20 55 / 70%));
 }
 
-.start-button:hover img,
 .start-button[aria-expanded='true'] img {
   filter: brightness(1.14) drop-shadow(0 0 7px #a9f2ff);
+}
+
+@media (hover: hover) {
+  .start-button:hover img {
+    filter: brightness(1.14) drop-shadow(0 0 7px #a9f2ff);
+  }
 }
 
 .tasks {
@@ -93,7 +98,6 @@
   cursor: pointer;
 }
 
-.task:hover,
 .task[aria-pressed='true'] {
   border-color: rgb(255 255 255 / 70%);
   background: linear-gradient(
@@ -101,6 +105,17 @@
     rgb(255 255 255 / 16%) 50%,
     rgb(160 235 255 / 34%)
   );
+}
+
+@media (hover: hover) {
+  .task:hover {
+    border-color: rgb(255 255 255 / 70%);
+    background: linear-gradient(
+      rgb(255 255 255 / 46%),
+      rgb(255 255 255 / 16%) 50%,
+      rgb(160 235 255 / 34%)
+    );
+  }
 }
 
 .task-label {
@@ -123,10 +138,16 @@
   cursor: pointer;
 }
 
-.clock:hover,
 .clock[aria-expanded='true'] {
   border-color: rgb(255 255 255 / 35%);
   background: linear-gradient(rgb(255 255 255 / 26%), rgb(255 255 255 / 8%));
+}
+
+@media (hover: hover) {
+  .clock:hover {
+    border-color: rgb(255 255 255 / 35%);
+    background: linear-gradient(rgb(255 255 255 / 26%), rgb(255 255 255 / 8%));
+  }
 }
 
 /* What the time opens: the date, a month and a clock face, on the same glass as the Start menu. */
@@ -207,9 +228,11 @@
   cursor: pointer;
 }
 
-.calendar-step:hover {
-  border-color: #9fc6e4;
-  background: #e3f1fb;
+@media (hover: hover) {
+  .calendar-step:hover {
+    border-color: #9fc6e4;
+    background: #e3f1fb;
+  }
 }
 
 /* A finger needs a larger place to press. */
@@ -241,7 +264,7 @@
 }
 
 .calendar-grid td.other {
-  color: #6c8396;
+  color: #5b7083;
 }
 
 .calendar-grid td[aria-current='date'] {
@@ -370,10 +393,16 @@
   cursor: pointer;
 }
 
-.start-item:hover,
 .start-item:focus-visible {
   border-color: #7fc0e6;
   background: linear-gradient(#f0faff, #cdebfb);
+}
+
+@media (hover: hover) {
+  .start-item:hover {
+    border-color: #7fc0e6;
+    background: linear-gradient(#f0faff, #cdebfb);
+  }
 }
 
 /* A ring of white alone would be lost on the menu's white. */

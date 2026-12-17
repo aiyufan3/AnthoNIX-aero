@@ -14,14 +14,17 @@ import { load } from '../lib/load.js';
 
 /**
  * Text as Markdown reads it word for word: on one line, with the marks that would make a link, emphasis, a
- * heading or a table escaped.
+ * heading, a table, a list, a rule, a struck word or an entity escaped.
  * @param {string} text
  */
 const md = (text) =>
   text
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/[\\`*_[\]<>#|]/g, '\\$&');
+    .replace(/[\\`*_[\]<>#|~&]/g, '\\$&')
+    // A line that would begin a numbered list, a list or a rule.
+    .replace(/^(\d+)([.)])(?= |$)/, '$1\\$2')
+    .replace(/^[-+=]/, '\\$&');
 /** An address, which a space or a bracket would end. @param {string} href */
 const address = (href) =>
   href.replace(
