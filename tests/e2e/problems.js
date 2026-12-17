@@ -59,3 +59,16 @@ export async function arrive(page, url = './') {
   await page.keyboard.press('Escape');
   await expect(startup).toHaveCount(0);
 }
+
+/**
+ * Arrives with the page's clock standing still at a given moment, however slow the machine. The clock runs while the
+ * startup screen leaves, because a timer ends it when its fade is never seen to finish, and stops at the moment once
+ * the desktop is up.
+ * @param {import('@playwright/test').Page} page
+ * @param {Date} time
+ */
+export async function arriveAt(page, time) {
+  await page.clock.install({ time: new Date(time.getTime() - 60_000) });
+  await arrive(page);
+  await page.clock.pauseAt(time);
+}
