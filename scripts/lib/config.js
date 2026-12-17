@@ -176,9 +176,24 @@ async function moduleProblems(at, id, root, said) {
           : ''),
     ];
   }
-  return typeof module.render === 'function'
-    ? []
-    : [`${at}.id: ${path} must export a function called render`];
+  /** @type {string[]} */
+  const problems =
+    typeof module.render === 'function'
+      ? []
+      : [`${at}.id: ${path} must export a function called render`];
+  if (
+    'frames' in module &&
+    !(
+      Array.isArray(module.frames) &&
+      module.frames.every((address) =>
+        fits(address, /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?$/i),
+      )
+    )
+  )
+    problems.push(
+      `${at}.id: ${path} exports frames, which must be a list of addresses such as "https://www.example.com", each "https://" and a host alone`,
+    );
+  return problems;
 }
 
 /**

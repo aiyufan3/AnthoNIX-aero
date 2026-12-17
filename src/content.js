@@ -148,6 +148,37 @@ export const madeUp = (person, what) =>
     ? `${what} are made up, like ${person.name}.`
     : `${person.name} is made up: an example of what this desktop can hold.`;
 
+/** @param {unknown} music */
+export function musicProblems(music) {
+  const file = 'content/music.js';
+  const problems = shapeProblems(file, [], music, { mix: 'text' }, ['tracks']);
+  if (!isRecord(music)) return problems;
+  if (!Array.isArray(music.tracks) || music.tracks.length === 0)
+    return [
+      ...problems,
+      `${file}: tracks: must be a list with at least one entry`,
+    ];
+  music.tracks.forEach((track, i) => {
+    problems.push(
+      ...shapeProblems(
+        file,
+        ['tracks', `entry ${i + 1}`],
+        track,
+        { title: 'text', artist: 'text', album: 'text?', year: 'year?' },
+        ['video'],
+      ),
+    );
+    if (
+      isRecord(track) &&
+      !(typeof track.video === 'string' && /^[\w-]{11}$/.test(track.video))
+    )
+      problems.push(
+        `${file}: tracks, entry ${i + 1}, video: must be the eleven letters, digits, "-" and "_" at the end of a YouTube address`,
+      );
+  });
+  return problems;
+}
+
 /**
  * A line that says the person is made up, while they are; nothing once they are real.
  * @param {import('./types.js').Person} person

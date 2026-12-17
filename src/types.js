@@ -58,6 +58,23 @@
  */
 
 /**
+ * One song of content/music.js: a video on YouTube.
+ * @typedef {object} Track
+ * @property {string} video The video's id, the eleven letters, digits, "-" and "_" at the end of its address.
+ * @property {string} title
+ * @property {string} artist
+ * @property {string} [album]
+ * @property {number} [year]
+ */
+
+/**
+ * The songs of the Music window: content/music.js.
+ * @typedef {object} Music
+ * @property {string} mix The name of the list.
+ * @property {Track[]} tracks In the order they play.
+ */
+
+/**
  * What a window's module gets besides the element it draws in.
  * @typedef {object} WindowContext
  * @property {Config} config
@@ -72,6 +89,8 @@
  * @property {(host: HTMLElement, context: WindowContext) => void | (() => void) | Promise<void | (() => void)>} render
  * @property {() => string[]} [problems] What is wrong with the content the window shows; the build runs it and stops
  *   when there is anything.
+ * @property {string[]} [frames] The addresses, each "https://" and a host, whose pages the window shows in a frame:
+ *   the page's security policy lets those in, and no others.
  */
 
 export {};
