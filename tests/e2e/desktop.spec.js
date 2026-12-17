@@ -223,3 +223,47 @@ test('a finger gets a close button of 44 pixels', async ({
   expect(box?.height).toBeGreaterThanOrEqual(44);
   expect(box?.width).toBeGreaterThanOrEqual(44);
 });
+
+test('an icon name sits centred under its icon, on one line wherever it fits, and two at most', async ({
+  page,
+}, info) => {
+  /** Every label, with how many lines it takes and whether it would have fitted on one. */
+  const measure = () =>
+    page.locator('.icon-label').evaluateAll((labels) =>
+      labels.map((label) => {
+        const style = getComputedStyle(label);
+        // The lines that show: a longer name is cut after the second.
+        const lines = Math.round(
+          label.getBoundingClientRect().height / parseFloat(style.lineHeight),
+        );
+        const pen = /** @type {CanvasRenderingContext2D} */ (
+          document.createElement('canvas').getContext('2d')
+        );
+        pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const icon = /** @type {HTMLElement} */ (label.parentElement);
+        const iconStyle = getComputedStyle(icon);
+        // The room is the icon's own width, less a little: padding on the name must not push it onto two lines.
+        const room =
+          icon.clientWidth -
+          parseFloat(iconStyle.paddingLeft) -
+          parseFloat(iconStyle.paddingRight) -
+          4;
+        return {
+          name: label.textContent,
+          lines,
+          fits: pen.measureText(label.textContent ?? '').width <= room - 1,
+          centred: style.textAlign === 'center',
+        };
+      }),
+    );
+  for (const url of ['./', info.config.metadata.own]) {
+    await page.goto(url);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#startup')).toHaveCount(0);
+    for (const { name, lines, fits, centred } of await measure()) {
+      expect(centred, name ?? '').toBe(true);
+      expect(lines, name ?? '').toBeLessThanOrEqual(2);
+      if (fits) expect(lines, `${name} fits on one line`).toBe(1);
+    }
+  }
+});
