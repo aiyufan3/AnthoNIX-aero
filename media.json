@@ -18,5 +18,33 @@
   "brand/apple-touch-icon.png": {
     "source": "Made from brand/logo.svg",
     "terms": "brand/LICENSE.md"
+  },
+  "docs/screenshots/desktop.jpg": {
+    "source": "A screenshot of this project",
+    "terms": "brand/LICENSE.md"
+  },
+  "docs/screenshots/startup.jpg": {
+    "source": "A screenshot of this project",
+    "terms": "brand/LICENSE.md"
+  },
+  "docs/screenshots/calendar.jpg": {
+    "source": "A screenshot of this project",
+    "terms": "brand/LICENSE.md"
+  },
+  "docs/screenshots/shell.jpg": {
+    "source": "A screenshot of this project",
+    "terms": "brand/LICENSE.md"
+  },
+  "docs/screenshots/phone.jpg": {
+    "source": "A screenshot of this project",
+    "terms": "brand/LICENSE.md"
+  },
+  "docs/screenshots/phone-startup.jpg": {
+    "source": "A screenshot of this project",
+    "terms": "brand/LICENSE.md"
+  },
+  "docs/social-preview.png": {
+    "source": "Made for this project from its logo and a screenshot of it",
+    "terms": "brand/LICENSE.md"
   }
 }
