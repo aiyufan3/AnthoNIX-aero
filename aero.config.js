@@ -23,7 +23,7 @@ export default {
   sound: 'sounds/startup.mp3',
 
   // Where the source is: llms.txt and content.json point programs to it. null for none.
-  repository: 'https://github.com/aiyufan3/AnthoNIX-aero',
+  repository: 'https://github.com/rockaneroll/AnthoNIX-aero',
 
   // The desktop's windows, in the order of their icons.
   // `id` is also the file that draws the window: windows/<id>.js.
