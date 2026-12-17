@@ -60,6 +60,14 @@ export async function run({ root, out, config }) {
         `<link rel="stylesheet" href="windows/${escapeHtml(id)}.css" />`,
     )
     .join('\n    ');
+  // The person, the projects and the notes, for programs. Always at the root; the page names them only once
+  // search engines are let in, as it says nothing to those before then.
+  values.alternates = config.listed
+    ? [
+        '<link rel="alternate" type="application/json" href="content.json" title="The person, the projects and the notes, as JSON" />',
+        '<link rel="alternate" type="text/plain" href="llms.txt" title="The person, the projects and the notes, for language models" />',
+      ].join('\n    ')
+    : '';
   const template = await readFile(join(root, 'src/page.html'), 'utf8');
   const page = template.replace(/\{\{(\w+)\}\}/g, (_, key) => {
     if (!(key in values))

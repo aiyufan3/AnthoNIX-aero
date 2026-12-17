@@ -129,7 +129,13 @@ document.addEventListener('keydown', (event) => {
 
 /** A link such as #projects opens that window, for people who share one and for programs that follow one. */
 function follow() {
-  const id = decodeURIComponent(location.hash.slice(1));
+  let id = '';
+  try {
+    id = decodeURIComponent(location.hash.slice(1));
+  } catch {
+    // A link written wrong opens nothing, and the next one still works.
+    return;
+  }
   if (config.windows.some((entry) => entry.id === id)) openWindow(id);
 }
 

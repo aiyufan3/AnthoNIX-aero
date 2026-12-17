@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, rmSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import config from '../../aero.config.js';
@@ -49,14 +49,8 @@ test('content.json holds everything the windows show, newest first, with a link 
     json.windows,
     config.windows.map(({ id, title }) => ({ id, title, link: `./#${id}` })),
   );
-  assert.match(
-    page,
-    /<link\s+rel="alternate"\s+type="application\/json"\s+href="content.json"/,
-  );
-  assert.match(
-    page,
-    /<link\s+rel="alternate"\s+type="text\/plain"\s+href="llms.txt"/,
-  );
+  // While search engines are kept away, the page does not name the two files; they are at the root all the same.
+  assert.doesNotMatch(page, /rel="alternate"/);
 });
 
 test('llms.txt says the same as plain text, and says when the person is made up', () => {
@@ -84,4 +78,47 @@ test('a project without content gets the windows alone', () => {
   assert.doesNotMatch(text, /## Person/);
   assert.match(text, /## Windows/);
   assert.doesNotMatch(text, /\[Source\]/);
+});
+
+test('once search engines are let in, the page names both files', () => {
+  const project = copyProject();
+  const file = join(project, 'aero.config.js');
+  writeFileSync(
+    file,
+    readFileSync(file, 'utf8').replace('listed: false', 'listed: true'),
+  );
+  const { page } = built(project);
+  assert.match(
+    page,
+    /<link rel="alternate" type="application\/json" href="content\.json"/,
+  );
+  assert.match(
+    page,
+    /<link rel="alternate" type="text\/plain" href="llms\.txt"/,
+  );
+});
+
+test('in llms.txt, words that look like Markdown stay words', () => {
+  const project = copyProject();
+  writeFileSync(
+    join(project, 'content/projects.js'),
+    `export default ${JSON.stringify([
+      {
+        title: 'Tide [watch](https://evil.example.com)',
+        year: 2026,
+        summary: 'Line one\n# Not a heading',
+        tags: ['*bold*'],
+        href: 'https://example.com/a(b)',
+      },
+    ])};`,
+  );
+  const { text } = built(project);
+  assert.ok(
+    text.includes(
+      '[Tide \\[watch\\](https://evil.example.com)](https://example.com/a%28b%29)',
+    ),
+  );
+  assert.ok(text.includes('Line one \\# Not a heading'));
+  assert.ok(text.includes('Tags: \\*bold\\*.'));
+  assert.doesNotMatch(text, /^# Not a heading/m);
 });

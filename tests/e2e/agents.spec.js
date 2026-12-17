@@ -24,12 +24,41 @@ test('a link with a window in it opens that window once the startup screen has g
     location.hash = '#nowhere';
   });
   await expect(page.locator('[data-window]')).toHaveCount(2);
+  // A name written with escapes is still the name.
+  if (has('make-it-yours')) {
+    await page.evaluate(() => {
+      location.hash = '#make%2Dit%2Dyours';
+    });
+    await expect(page.locator('[data-window="make-it-yours"]')).toBeVisible();
+  }
+});
+
+test('a link written wrong opens nothing and breaks nothing', async ({
+  page,
+}, info) => {
+  test.skip(!has('notes'), 'no such window');
+  await page.goto(`${info.config.metadata.own}#%E0%A4%A`);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#startup')).toHaveCount(0);
+  await expect(page.locator('[data-window]')).toHaveCount(0);
+  await page.evaluate(() => {
+    location.hash = '#notes';
+  });
+  await expect(page.locator('[data-window="notes"]')).toBeVisible();
 });
 
 test('window.aero lists the windows, opens and closes them by name, and says when the desktop is ready', async ({
   page,
 }, info) => {
   await page.goto(info.config.metadata.own);
+  // While the startup screen waits for its press, the desktop is not ready.
+  const early = await page.evaluate(() =>
+    Promise.race([
+      /** @type {any} */ (window).aero.ready.then(() => 'ready'),
+      new Promise((resolve) => setTimeout(() => resolve('waiting'), 400)),
+    ]),
+  );
+  expect(early).toBe('waiting');
   await page.keyboard.press('Escape');
   const listed = await page.evaluate(async () => {
     const aero = /** @type {any} */ (window).aero;
