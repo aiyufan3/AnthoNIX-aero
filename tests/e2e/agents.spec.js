@@ -1,5 +1,6 @@
 // What programs and AI agents use: links that open a window, window.aero, content.json and llms.txt.
 import config from '../../aero.config.js';
+import person from '../../content/person.js';
 import { expect, test } from './problems.js';
 
 /** @typedef {import('@playwright/test').Page} Page */
@@ -93,6 +94,19 @@ test('window.aero lists the windows, opens and closes them by name, and says whe
     }
   });
   expect(wrong).toMatch(/nowhere/);
+
+  // It answers a question as the assistant does on its own, from the content, never through a model.
+  const first = person.name.trim().split(/\s+/)[0];
+  const answer = await page.evaluate(
+    (question) => /** @type {any} */ (window).aero.ask(question),
+    `Who is ${first}?`,
+  );
+  expect(answer.known).toBe(true);
+  expect(answer.text).toContainEqual({ quote: person.about[0] });
+  const nothing = await page.evaluate(() =>
+    /** @type {any} */ (window).aero.ask('What is the meaning of life?'),
+  );
+  expect(nothing.known).toBe(false);
 });
 
 test('content.json and llms.txt are there for programs, as JSON and as text', async ({

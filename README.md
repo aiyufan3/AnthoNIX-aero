@@ -23,25 +23,33 @@ forked, and to be read and driven by AI agents.
   time, which opens a month of the calendar and a clock face.
 - **A startup screen** where bubbles rise towards the light, to a sound made
   for it. Escape skips it.
+- **AskAnthony**, an assistant that answers questions about the person and the
+  desktop from what its windows hold: it quotes and lists, opens the window that
+  says more, and says so when nothing here answers. It needs no server and no
+  model.
 - **A Shell window**, a command line for anyone who would rather type: `dir`,
-  `start`, `type`, `date` and more.
+  `start`, `type`, `ask`, `date` and more.
 - **Your content as data.** A person, their projects and their notes live in
   `content/`. It comes with a made-up person, Mira Tidewell, and says so.
 - **Ready for AI agents.** `AGENTS.md` for the code, `content.json` and
   `llms.txt` for the content, links such as `./#projects`, and `window.aero`
-  for scripts.
+  for scripts, which can ask questions too.
 - **For every reader.** The keyboard reaches every window, icon and menu, and
   it all works with less motion and with the reader's own colours. A strict
   Content Security Policy, and under 80 KB of compressed code on the first
   visit.
 
-| The startup screen                                              | A box selection, and the calendar                                                                                                                                                   |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ![Bubbles rising around the logo](docs/screenshots/startup.jpg) | ![Icons selected by a box, and the calendar open](docs/screenshots/calendar.jpg)                                                                                                    |
-| **The Shell window**                                            | **On a phone**                                                                                                                                                                      |
-| ![The Shell window listing notes](docs/screenshots/shell.jpg)   | <img src="docs/screenshots/phone.jpg" alt="About as a sheet on a phone" width="45%"> <img src="docs/screenshots/phone-startup.jpg" alt="The startup screen on a phone" width="45%"> |
+| The startup screen                                                                                                                                                                  | A box selection, and the calendar                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| ![Bubbles rising around the logo](docs/screenshots/startup.jpg)                                                                                                                     | ![Icons selected by a box, and the calendar open](docs/screenshots/calendar.jpg)                        |
+| **AskAnthony**                                                                                                                                                                      | **The Shell window**                                                                                    |
+| ![AskAnthony answering which projects are open source](docs/screenshots/ask.jpg)                                                                                                    | ![The Shell window listing notes](docs/screenshots/shell.jpg)                                           |
+| **On a phone**                                                                                                                                                                      | **AskAnthony on a phone**                                                                               |
+| <img src="docs/screenshots/phone.jpg" alt="About as a sheet on a phone" width="45%"> <img src="docs/screenshots/phone-startup.jpg" alt="The startup screen on a phone" width="45%"> | <img src="docs/screenshots/phone-ask.jpg" alt="AskAnthony listing the projects on a phone" width="45%"> |
 
-Under construction: an assistant comes next.
+Under construction: answers from a language model, through a proxy that you
+deploy yourself, come next. Without one, AskAnthony goes on answering as it
+does now.
 
 ## Make it yours
 
@@ -51,7 +59,8 @@ Under construction: an assistant comes next.
    list of windows are there too.
 3. Put yourself in `content/`: `person.js`, `projects.js` and `notes.js`. Set
    `fictional` to `false` in `person.js`. A new project or note is one more
-   entry in its file.
+   entry in its file, and AskAnthony knows it at once. To give the assistant
+   another name, change the title of its window, `ask`.
 4. In your repository, open **Settings → Pages** and choose **GitHub Actions**
    as the source. A fork also needs its workflows turned on, in the **Actions**
    tab. Every push to `main` then publishes the site.
@@ -94,6 +103,7 @@ files, the history and the built site.
 | Fill the desktop           | Drag to the top, or double-click the title bar                                 | The button in the title bar                                     | The button in the title bar                 |
 | See the calendar           | Click the time                                                                 | Tab to the time, then Enter                                     | Tap the time                                |
 | Start, or skip the startup | Click to start it; click again to skip the rest                                | Enter to start it; Escape to skip it                            | Tap to start it; tap again to skip the rest |
+| Ask a question             | Type it in AskAnthony, or click a question it offers                           | Type it, then Enter                                             | Tap a question it offers, or type one       |
 | Close                      | The red button                                                                 | Escape                                                          | The red button                              |
 
 ## For AI agents
@@ -106,6 +116,10 @@ files, the history and the built site.
 - **To drive the site**, press Escape to skip the startup screen, open a link
   such as `./#projects`, call `window.aero.open('projects')`, or type into the
   Shell window.
+- **To ask it something**, call `await window.aero.ask('What has Mira made?')`:
+  the answer AskAnthony gives, as data, with the content's own words. It never
+  goes through a model, so it costs nothing and gives the same answer each
+  time. `src/answers.js` answers the same way outside a browser.
 
 ## Run it
 

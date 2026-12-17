@@ -34,6 +34,7 @@ every pull request.
 | `content/`        | The person, projects and notes the windows show, as plain data                            |
 | `windows/<id>.js` | One module for each window: `export function render(host, context)`                       |
 | `src/`            | The desktop: windows, taskbar, Start menu, clock, startup screen                          |
+| `src/answers.js`  | The assistant's own answers, from `content/` and the configuration; no page needed        |
 | `src/types.js`    | The shapes of the configuration, the content and a window module                          |
 | `brand/`          | Logo, its icons and the wallpaper, under their own terms                                  |
 | `scripts/steps/`  | The build, as numbered steps run in order                                                 |
@@ -65,6 +66,33 @@ every pull request.
 4. Build the window's elements with `el()` from `src/dom.js`. Text always goes
    in as text.
 
+## The assistant
+
+AskAnthony, the window `ask`, answers questions from what the desktop holds.
+`src/answers.js` does the answering and needs no page:
+`answerer({ config, person, projects, notes }).answer(question)` returns the
+text as blocks (a sentence, a quote, a list), the links that answer it, the
+windows that say more, and whether anything answered at all. The Shell's `ask`
+command and `window.aero.ask` use the same function.
+
+- It invents nothing. Every fact in an answer is the content's own words, quoted
+  or listed; the sentences around them are fixed. A question that nothing
+  answers gets "I can't find that in what this desktop holds", never an answer
+  about someone or something else.
+- A person who is made up is called so, in the greeting and in the answer about
+  who they are.
+- It never calls the person he or she; it uses their first name.
+- It finds the kind of question by a few English words for each kind, in
+  `KINDS`, and the content it is about by the words they share, rarer words
+  counting more and a whole title most. To answer in another language, change
+  those words and the replies.
+- A new kind of question is an entry in `KINDS` and a reply in `KNOWN`, with a
+  test in `tests/unit/answers.test.js` that fails without it.
+- The window's title in `aero.config.js` is the assistant's name.
+
+Answers from a language model, through a proxy that the owner deploys, are not
+there yet; without one, it goes on answering as it does now.
+
 ## What the code keeps to
 
 - No runtime dependencies. Browser modules only, loaded as they are.
@@ -94,13 +122,16 @@ For agents that use the site rather than its code:
 - A link such as `./#projects` opens that window once the startup screen has
   gone, and so does a later change of the hash.
 - `window.aero` offers `windows()`, `open(id)`, `close(id)` and `ready`, a
-  promise that settles once the startup screen has gone.
+  promise that settles once the startup screen has gone, and `ask(question)`,
+  which resolves to the answer AskAnthony gives, as data. It never goes through
+  a model.
 - `content.json` and `llms.txt`, at the root of the site, hold the person, the
   projects and the notes from `content/`, and a link to every window, as JSON
   and as plain text. The text of other windows is not in them. The page names
   both in its head once `listed` is `true`.
 - The Shell window takes typed commands: `help`, `dir`,
-  `start <window>`, `type about`, `type projects`, `type notes`.
+  `start <window>`, `type about`, `type projects`, `type notes`,
+  `ask <question>`.
 - In the accessibility tree the desktop icons are options of a listbox named
   Desktop, each window is a dialog named by its title, and the Start button is
   named Start. A double click or Enter opens an icon; a single click selects it.
