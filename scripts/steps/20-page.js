@@ -3,7 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { iconsFor } from '../lib/icons.js';
-import { isFile } from '../lib/load.js';
+import { isFile, load } from '../lib/load.js';
 
 const TYPES = {
   '.svg': 'image/svg+xml',
@@ -68,6 +68,15 @@ export async function run({ root, out, config }) {
         '<link rel="alternate" type="text/plain" href="llms.txt" title="The person, the projects and the notes, for language models" />',
       ].join('\n    ')
     : '';
+  // The addresses that the configured windows show in frames: the page's security policy lets those in, and no
+  // other. The configuration check has made sure that each is "https://" and a host.
+  const frames = new Set();
+  for (const { id } of config.windows) {
+    const module = await load(join(root, `windows/${id}.js`));
+    for (const address of Array.isArray(module.frames) ? module.frames : [])
+      frames.add(String(address));
+  }
+  values.frames = frames.size ? `; frame-src ${[...frames].join(' ')}` : '';
   const template = await readFile(join(root, 'src/page.html'), 'utf8');
   const page = template.replace(/\{\{(\w+)\}\}/g, (_, key) => {
     if (!(key in values))

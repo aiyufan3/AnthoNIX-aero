@@ -31,7 +31,7 @@ every pull request.
 | Path              | What it holds                                                                             |
 | ----------------- | ----------------------------------------------------------------------------------------- |
 | `aero.config.js`  | Name, texts, tint, logo, wallpaper, startup sound, source address and the list of windows |
-| `content/`        | The person, projects and notes the windows show, as plain data                            |
+| `content/`        | The person, projects, notes and songs the windows show, as plain data                     |
 | `windows/<id>.js` | One module for each window: `export function render(host, context)`                       |
 | `src/`            | The desktop: windows, taskbar, Start menu, clock, startup screen                          |
 | `src/answers.js`  | The assistant's own answers, from `content/` and the configuration; no page needed        |
@@ -48,7 +48,9 @@ every pull request.
    `repository` to the new source address, or `null`.
 2. In `content/`, replace the made-up person in `person.js` and set
    `fictional` to `false`; replace the entries of `projects.js` and
-   `notes.js`. A new project or note is one more entry in its file.
+   `notes.js`, and the songs of `music.js`, each a title, an artist and a
+   YouTube video id. A new project, note or song is one more entry in its
+   file.
 3. For a new logo, change `logo` and run `npm run icons`.
 4. Run `npm run check`. A wrong field stops the build with a line such as
    `content/notes.js: entry 1, date: must be a date such as "2026-12-16"`.
@@ -104,7 +106,13 @@ there yet; without one, it goes on answering as it does now.
 - No runtime dependencies. Browser modules only, loaded as they are.
 - The page's Content Security Policy allows its own files and nothing else: no
   inline scripts, no inline styles, no `style` attributes in markup. Set styles
-  with classes, or with `node.style` from code.
+  with classes, or with `node.style` from code. The one exception is a frame:
+  a window module may export `frames`, the addresses whose pages it shows in a
+  frame, each `https://` and a host, and the build lets those in for the
+  windows in the configuration. Music names YouTube's privacy-enhanced player,
+  `https://www.youtube-nocookie.com`, and makes its frame only when a song is
+  asked for; it talks to it with messages, and no script of YouTube's runs in
+  the page.
 - No `innerHTML`, except for the project's own drawings in `src/icons.js` and
   the clock face.
 - Relative paths only: the site works under any path, such as a fork's Pages

@@ -3,12 +3,14 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import music from '../../content/music.js';
 import notes from '../../content/notes.js';
 import person from '../../content/person.js';
 import projects from '../../content/projects.js';
 import {
   elsewhere,
   initials,
+  musicProblems,
   noteProblems,
   personProblems,
   projectProblems,
@@ -40,6 +42,38 @@ test('the content in the repository is right', () => {
   assert.deepEqual(personProblems(person), []);
   assert.deepEqual(projectProblems(projects), []);
   assert.deepEqual(noteProblems(notes), []);
+  assert.deepEqual(musicProblems(music), []);
+});
+
+test('a song is named by its video on YouTube, with a title and an artist; its album and year may be left out', () => {
+  const song = { video: 'A2zKARkpDW4', title: 'A song', artist: 'Someone' };
+  assert.deepEqual(musicProblems({ mix: 'Mine', tracks: [song] }), []);
+  assert.deepEqual(
+    musicProblems({
+      mix: 'Mine',
+      tracks: [{ ...song, album: 'An album', year: 2001 }],
+    }),
+    [],
+  );
+  assert.deepEqual(musicProblems({ mix: 'Mine', tracks: [] }), [
+    'content/music.js: tracks: must be a list with at least one entry',
+  ]);
+  assert.deepEqual(
+    musicProblems({
+      mix: '',
+      tracks: [
+        { ...song, video: 'https://youtu.be/A2zKARkpDW4' },
+        { ...song, artist: '', year: 12, extra: true },
+      ],
+    }),
+    [
+      'content/music.js: mix: must be some text',
+      'content/music.js: tracks, entry 1, video: must be the eleven letters, digits, "-" and "_" at the end of a YouTube address',
+      'content/music.js: tracks, entry 2, extra: is not a known field',
+      'content/music.js: tracks, entry 2, artist: must be some text',
+      'content/music.js: tracks, entry 2, year: must be a year such as 2026',
+    ],
+  );
 });
 
 test('each mistake is named by its file, its entry and its field', () => {

@@ -1,0 +1,511 @@
+/* Music: a player as the media players of that time were. The picture on black above, the list of songs in the
+   middle, and at the foot a bar of dark glass, lit from above, with a round play button that glows blue between
+   Previous and Next. It is tall enough for the picture and five songs; on a lower desktop it stays inside, and the
+   list scrolls. */
+.window-body.music {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 690px;
+  padding: 0;
+  background: #fff;
+}
+
+/* The stage: black, the place of the picture, with the song's name until it plays. */
+.music-stage {
+  position: relative;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 70% 60% at 50% 40%,
+      rgb(40 110 190 / 55%),
+      transparent 70%
+    ),
+    linear-gradient(#0d1520, #000);
+}
+
+.music-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.music-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 16px;
+  color: #e9f3fc;
+  text-align: center;
+}
+
+.music[data-on] .music-cover {
+  display: none;
+}
+
+.music-disc {
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  margin-bottom: 10px;
+  border: 1px solid rgb(0 0 0 / 70%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 26%,
+    #b8e4ff,
+    #4aa8f0 24%,
+    #1660b8 54%,
+    #08284f 80%,
+    #041528
+  );
+  box-shadow:
+    inset 0 2px 2px rgb(255 255 255 / 55%),
+    0 0 22px rgb(70 160 255 / 55%);
+  color: #fff;
+}
+
+.music-disc .glyph {
+  width: 36px;
+  height: 36px;
+}
+
+.window-body .music-cover-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  text-shadow: 0 1px 3px #000;
+}
+
+.window-body .music-cover-more {
+  margin: 0;
+  color: #a9c7e2;
+  font-size: 13px;
+}
+
+.window-body .music-cover-note {
+  margin: 12px 0 0;
+  color: #8ea9c2;
+  font-size: 12px;
+}
+
+/* Under the picture: the song, where it comes from, and the time, light on black. */
+.music-now {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 12px 2px;
+  background: #000;
+  color: #e6eef6;
+  font-size: 13px;
+}
+
+.music-now-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.window-body .music-watch a {
+  color: #8cc8ff;
+}
+
+.music-clock {
+  flex: none;
+  color: #b9cbe0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The position in the song, and the volume: a thin bar that fills with blue, and a round knob that glows. */
+.music-seek,
+.music-volume {
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.music-seek {
+  flex: none;
+  box-sizing: content-box;
+  padding: 2px 12px 6px;
+  background: #000;
+}
+
+.music-volume {
+  width: 84px;
+}
+
+.music-seek:disabled {
+  cursor: default;
+}
+
+.music-seek::-webkit-slider-runnable-track,
+.music-volume::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    #4cb3ff var(--at, 0%),
+    #333a42 var(--at, 0%)
+  );
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 60%);
+}
+
+.music-seek::-moz-range-track,
+.music-volume::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    #4cb3ff var(--at, 0%),
+    #333a42 var(--at, 0%)
+  );
+}
+
+.music-seek::-webkit-slider-thumb,
+.music-volume::-webkit-slider-thumb {
+  width: 13px;
+  height: 13px;
+  margin-top: -4.5px;
+  border: 1px solid #0b3c73;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #fff, #a6d8ff 40%, #2a7fd4);
+  box-shadow: 0 0 6px rgb(90 180 255 / 80%);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.music-seek::-moz-range-thumb,
+.music-volume::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: 1px solid #0b3c73;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #fff, #a6d8ff 40%, #2a7fd4);
+  box-shadow: 0 0 6px rgb(90 180 255 / 80%);
+}
+
+.music-seek:disabled::-webkit-slider-thumb {
+  opacity: 0;
+}
+
+.music-seek:disabled::-moz-range-thumb {
+  opacity: 0;
+}
+
+/* The list: white, as the list of a player was, with the song picked shown as the system showed a selection. */
+.window-body .music-head {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  margin: 0;
+  padding: 6px 12px;
+  border-bottom: 1px solid #d5e3ef;
+  background: linear-gradient(#fdfeff, #edf4fa);
+  color: #1e3a56;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.music-count {
+  color: #4f6b85;
+  font-weight: 400;
+}
+
+.music-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 3px 0;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.music-row {
+  display: grid;
+  grid-template-columns: 1.8em 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin: 1px 4px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: default;
+  font-size: 14px;
+}
+
+.music-number {
+  color: #6a8299;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.music-song {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.music-title,
+.music-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-title {
+  color: #102a43;
+}
+
+.music-artist,
+.music-length {
+  color: #4f6b85;
+  font-size: 12px;
+}
+
+.music-length {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .music-row:hover {
+    border-color: #b8d6fb;
+    background: linear-gradient(#fafdff, #eaf3fd);
+  }
+
+  .music-button:hover {
+    color: #fff;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 30%),
+      0 0 7px rgb(120 190 255 / 70%);
+  }
+
+  .music-play:hover {
+    box-shadow:
+      inset 0 2px 2px rgb(255 255 255 / 55%),
+      inset 0 -3px 6px rgb(0 0 0 / 45%),
+      0 0 18px rgb(90 185 255 / 90%);
+  }
+}
+
+.music-row[aria-selected='true'] {
+  border-color: #84acdd;
+  background: linear-gradient(#f1f7fe, #d5e7fb);
+}
+
+/* The song in hand: its name in blue, and a small arrow in place of its number. */
+.music-row[data-current] .music-title {
+  color: #0a4c8c;
+  font-weight: 600;
+}
+
+.music-row[data-current] .music-number {
+  position: relative;
+  color: transparent;
+}
+
+.music-row[data-current] .music-number::after {
+  position: absolute;
+  top: calc(50% - 5px);
+  right: 0;
+  width: 9px;
+  height: 10px;
+  background: #8ea9c2;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: '';
+}
+
+.music-row[data-playing] .music-number::after {
+  background: linear-gradient(#5fb8ff, #1c6fd0);
+}
+
+.music-row[data-failed] {
+  opacity: 0.6;
+}
+
+/* The bar: dark glass, lit from above, with the transport at its middle. */
+.music-bar {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  height: 66px;
+  padding: 0 12px;
+  border-top: 1px solid #000;
+  background: linear-gradient(
+    #4a5058 0%,
+    #24282d 48%,
+    #0b0c0e 52%,
+    #16191c 100%
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
+}
+
+.music-modes {
+  display: flex;
+  gap: 6px;
+  justify-self: start;
+}
+
+.music-sound {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: end;
+}
+
+.music-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 85%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 25%, #6b737d, #2a2e34 60%, #15171a);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);
+  color: #d9e2ea;
+  cursor: pointer;
+}
+
+.music-button .glyph {
+  width: 16px;
+  height: 16px;
+}
+
+.music-button[aria-pressed='true'] {
+  background: radial-gradient(circle at 50% 25%, #6fc0ff, #1f6fc4 60%, #0a2c5a);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 35%),
+    0 0 8px rgb(80 170 255 / 75%);
+  color: #fff;
+}
+
+/* Previous and Next make one capsule, and the play button stands over its middle. */
+.music-transport {
+  display: flex;
+  align-items: center;
+}
+
+.music-previous,
+.music-next {
+  width: 46px;
+  height: 28px;
+}
+
+.music-previous {
+  padding-right: 10px;
+  border-radius: 14px 0 0 14px;
+}
+
+.music-next {
+  padding-left: 10px;
+  border-radius: 0 14px 14px 0;
+}
+
+.music-play {
+  position: relative;
+  z-index: 1;
+  width: 50px;
+  height: 50px;
+  margin: 0 -10px;
+  border-color: #000;
+  background: radial-gradient(
+    circle at 50% 22%,
+    #b8e4ff,
+    #4aa8f0 22%,
+    #1660b8 52%,
+    #08284f 78%,
+    #041528
+  );
+  box-shadow:
+    inset 0 2px 2px rgb(255 255 255 / 55%),
+    inset 0 -3px 6px rgb(0 0 0 / 45%),
+    0 0 10px rgb(70 160 255 / 55%);
+  color: #fff;
+}
+
+.music-play .glyph {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 60%));
+}
+
+.music-play:active {
+  background: radial-gradient(
+    circle at 50% 30%,
+    #8fd0ff,
+    #2f8be0 26%,
+    #0f4f9c 56%,
+    #062044 80%,
+    #031020
+  );
+}
+
+/* A finger needs room; on a phone the volume is the phone's own. */
+@media (pointer: coarse) {
+  .music-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .music-previous,
+  .music-next {
+    width: 56px;
+    height: 40px;
+  }
+
+  .music-play {
+    width: 58px;
+    height: 58px;
+  }
+
+  .music-row {
+    min-height: 44px;
+  }
+}
+
+@media (width < 700px) {
+  .music-volume {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .music-button,
+  .music-play {
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    forced-color-adjust: none;
+  }
+
+  .music-button[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .music-row[aria-selected='true'] {
+    border-color: Highlight;
+  }
+
+  .music-row[data-current] .music-number::after {
+    background: CanvasText;
+  }
+}
