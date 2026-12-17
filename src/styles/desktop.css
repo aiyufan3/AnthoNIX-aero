@@ -86,7 +86,7 @@ button {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  width: 96px;
+  width: 104px;
   padding: 10px 4px 8px;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -182,16 +182,21 @@ button:focus-visible,
   border-radius: 6px 6px 50% 50% / 6px 6px 7px 7px;
 }
 
+/* The name under an icon, as the desktops of that time wrote it: white and centred, on no ground of its own, with
+   a dark halo that keeps it legible over any part of the wallpaper. A long name takes two lines at most. */
 .icon-label {
   display: -webkit-box;
   overflow: hidden;
   max-width: 100%;
-  padding: 1px 8px;
-  border-radius: 9px;
-  background: rgb(3 40 82 / 62%);
+  padding: 0 2px;
   color: #fff;
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow:
+    0 0 2px rgb(0 18 45),
+    0 0 4px rgb(0 18 45 / 85%),
+    0 1px 3px rgb(0 0 0 / 75%);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
@@ -208,7 +213,7 @@ button:focus-visible,
   }
 
   .icon {
-    width: 86px;
+    width: 104px;
   }
 }
 
