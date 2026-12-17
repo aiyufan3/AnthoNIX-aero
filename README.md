@@ -1,69 +1,125 @@
 # AnthoNIX Aero
 
-A Frutiger Aero desktop for the web: glass windows over a bright sea, in plain
-JavaScript and CSS with no runtime dependencies.
+A Frutiger Aero desktop for the web: glass windows over a bright sea, a desktop
+shell in the style of Windows Vista, and a portfolio that you fill from one
+folder. Plain JavaScript and CSS, with no runtime dependencies. Made to be
+forked, and to be read and driven by AI agents.
 
-Under construction. The startup screen, the desktop, its windows, the taskbar,
-the Start menu and the content windows work; an assistant comes next.
+[![CI](https://github.com/rockaneroll/AnthoNIX-aero/actions/workflows/ci.yml/badge.svg)](https://github.com/rockaneroll/AnthoNIX-aero/actions/workflows/ci.yml)
 
-It comes with a made-up person, Mira Tidewell, so that every window has
-something to show. The windows say she is made up.
+**[Open the live desktop](https://rockaneroll.github.io/AnthoNIX-aero/)**
+
+![The desktop with the About and Projects windows open over the sea](docs/screenshots/desktop.jpg)
+
+## What is in it
+
+- **Windows** that move, size, fill a half or the whole desktop, go down to
+  the taskbar and come back the size they were. On a phone each is a sheet with
+  three heights.
+- **A desktop of its time.** A click selects an icon and a double click opens
+  it; a box drawn on the empty desktop selects several; the arrow keys walk
+  between them.
+- **A taskbar** with a button for every open window, a Start menu, and the
+  time, which opens a month of the calendar and a clock face.
+- **A startup screen** where bubbles rise towards the light, to a sound made
+  for it. Escape skips it.
+- **A Shell window**, a command line for anyone who would rather type: `dir`,
+  `start`, `type`, `date` and more.
+- **Your content as data.** A person, their projects and their notes live in
+  `content/`. It comes with a made-up person, Mira Tidewell, and says so.
+- **Ready for AI agents.** `AGENTS.md` for the code, `content.json` and
+  `llms.txt` for the content, links such as `./#projects`, and `window.aero`
+  for scripts.
+- **For every reader.** The keyboard reaches every window, icon and menu, and
+  it all works with less motion and with the reader's own colours. A strict
+  Content Security Policy, and under 80 KB of compressed code on the first
+  visit.
+
+| The startup screen                                              | A box selection, and the calendar                                                                                                                                                   |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Bubbles rising around the logo](docs/screenshots/startup.jpg) | ![Icons selected by a box, and the calendar open](docs/screenshots/calendar.jpg)                                                                                                    |
+| **The Shell window**                                            | **On a phone**                                                                                                                                                                      |
+| ![The Shell window listing notes](docs/screenshots/shell.jpg)   | <img src="docs/screenshots/phone.jpg" alt="About as a sheet on a phone" width="45%"> <img src="docs/screenshots/phone-startup.jpg" alt="The startup screen on a phone" width="45%"> |
+
+Under construction: an assistant comes next.
+
+## Make it yours
+
+1. Fork this repository, or press **Use this template**.
+2. In `aero.config.js`, change the name, the texts and the tint, and set
+   `repository` to your own address. The pictures, the startup sound and the
+   list of windows are there too.
+3. Put yourself in `content/`: `person.js`, `projects.js` and `notes.js`. Set
+   `fictional` to `false` in `person.js`. A new project or note is one more
+   entry in its file.
+4. In your repository, open **Settings → Pages** and choose **GitHub Actions**
+   as the source. A fork also needs its workflows turned on, in the **Actions**
+   tab. Every push to `main` then publishes the site.
+5. When you are ready to be found, set `listed` to `true` in `aero.config.js`.
+   Until then the page asks search engines to stay away.
+
+`npm run build` checks these files, and names the file, the entry and the field
+when something is wrong.
+
+A new window is one more entry in the list of windows, and one file in
+`windows/`, with its styles, if any, in a file of the same name ending in
+`.css`: see [AGENTS.md](AGENTS.md#adding-a-window).
+
+The startup screen plays its sound after a press, since a browser plays nothing
+before one. Set `sound` to `null` and it runs at once, without a sound.
+
+The logo is also the page's icon. A browser that shows no SVG icon in its tabs,
+and a phone's home screen, need small pictures made from it: after changing the
+logo, run `npm install` and `npx playwright install chromium` once, and then
+`npm run icons`. Until you do, the build leaves out the old ones and the page
+shows the logo alone.
+
+A picture or sound for a window goes into `windows/`, with a line in
+`media.json` that says where it comes from and under which terms; so do a logo
+and a wallpaper of your own. The leak scan asks for that line, and stops keys,
+addresses and other things that should not be public. It stops a real email
+address too: to publish yours, add a line such as `email you@example.org`, with
+your own address, to `scan-allow.txt`. It is then allowed everywhere: in the
+files, the history and the built site.
+
+## Use it
+
+| To                         | With a mouse                                                                   | With keys                                                       | On a phone                                  |
+| -------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------- |
+| Select icons               | Click one; Ctrl or ⌘ and click for more; Shift and click for a run; drag a box | Arrow keys; Shift and arrows for a run; Ctrl or ⌘ and A for all |                                             |
+| Open                       | Double-click an icon                                                           | Enter                                                           | Tap an icon                                 |
+| Move a window              | Drag the title bar                                                             | Arrow keys, while the window has the focus                      |                                             |
+| Size a window              | Drag an edge or a corner                                                       | Shift and arrow keys                                            | Pull the title bar up or down               |
+| Fill a half                | Drag to the left or right edge and wait a moment                               |                                                                 |                                             |
+| Fill the desktop           | Drag to the top, or double-click the title bar                                 | The button in the title bar                                     | The button in the title bar                 |
+| See the calendar           | Click the time                                                                 | Tab to the time, then Enter                                     | Tap the time                                |
+| Start, or skip the startup | Click to start it; click again to skip the rest                                | Enter to start it; Escape to skip it                            | Tap to start it; tap again to skip the rest |
+| Close                      | The red button                                                                 | Escape                                                          | The red button                              |
+
+## For AI agents
+
+- **To work on the code**, read [AGENTS.md](AGENTS.md): the commands, where
+  everything is, how to make the desktop someone's own and how to add a window.
+- **To read the site**, fetch `content.json` or `llms.txt` from its root: the
+  person, the projects and the notes from `content/`, and a link to every
+  window.
+- **To drive the site**, press Escape to skip the startup screen, open a link
+  such as `./#projects`, call `window.aero.open('projects')`, or type into the
+  Shell window.
 
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22.15 or later and nothing else.
 
 ```bash
-git clone https://github.com/aiyufan3/AnthoNIX-aero.git
+git clone https://github.com/rockaneroll/AnthoNIX-aero.git
 cd AnthoNIX-aero
 npm start
 ```
 
-Then open the address it prints.
-
-## Use it
-
-| To               | With a mouse                                     | With keys, while the window has the focus | On a phone                    |
-| ---------------- | ------------------------------------------------ | ----------------------------------------- | ----------------------------- |
-| Move             | Drag the title bar                               | Arrow keys                                |                               |
-| Size             | Drag an edge or a corner                         | Shift and arrow keys                      | Pull the title bar up or down |
-| Fill a half      | Drag to the left or right edge and wait a moment |                                           |                               |
-| Fill the desktop | Drag to the top, or double-click the title bar   | The button in the title bar               | The button in the title bar   |
-| Close            | The red button                                   | Escape                                    | The red button                |
-
-## Make it yours
-
-Change `aero.config.js`: the name, the texts, the tint, the pictures, the
-startup sound and the list of windows are all there. A new window is one more
-entry in that list of windows, and one file in `windows/`.
-
-Then put yourself in `content/`: `person.js`, `projects.js` and `notes.js`, and
-set `fictional` to `false` in `person.js`. A new project or note is one more
-entry in its file.
-
-The leak scan stops a real email address, so that none is published by mistake.
-To publish yours, add a line such as `email you@example.org`, with your own
-address, to `scan-allow.txt`. It is then allowed everywhere: in the files, the
-history and the built site.
-
-`npm run build` checks these files and names the file, the entry and the field
-when something is wrong.
-
-The startup screen plays its sound after a press, since a browser plays nothing
-before one. Set `sound` to `null` and it runs at once, without a sound and
-without waiting.
-
-The logo is also the page's icon. A browser that shows no SVG icon in its tabs,
-and a phone's home screen, need small pictures made from it: after changing the
-logo, run `npm install` and `npx playwright install chromium` once, and then
-`npm run icons`.
-Until you do, the build leaves out the old ones and the page shows the logo
-alone.
-
-A picture or sound for a window goes into `windows/` as well. It needs a line in
-`media.json` that says where it comes from and under which terms, and so do a
-logo and a wallpaper of your own. The leak scan asks for that line, and also
-stops keys, addresses and other things that should not be public.
+Then open the address it prints. To work on the code, run `npm install`, then
+`npm run check`, and `npx playwright install chromium webkit` with
+`npm run e2e`.
 
 ## How it is put together
 
@@ -75,9 +131,7 @@ stops keys, addresses and other things that should not be public.
 | `brand/`         | The default logo, its icons and the wallpaper, with terms of their own |
 | `sounds/`        | The startup sound, made from sine waves and noise                      |
 | `scripts/steps/` | The build: small numbered steps, run in order                          |
-
-To work on the code, run `npm install`, then `npm run check` and
-`npx playwright install chromium webkit` with `npm run e2e`.
+| `docs/`          | The pictures in this file                                              |
 
 ## Licence
 
