@@ -1,5 +1,6 @@
 // Checks a configuration and says what is wrong with it, field by field, before anything is built.
-import { isAbsolute, join, normalize } from 'node:path';
+import { realpathSync } from 'node:fs';
+import { isAbsolute, join, normalize, sep } from 'node:path';
 import { ICONS } from '../../src/icons.js';
 import { isFile, load } from './load.js';
 
@@ -102,6 +103,8 @@ async function windowProblems(windows, root) {
   /** @type {string[]} */
   const problems = [];
   const seen = new Set();
+  /** @type {Set<string>} */
+  const said = new Set();
   for (const [index, entry] of windows.entries()) {
     const at = `windows[${index}]`;
     if (!isRecord(entry)) {
@@ -123,24 +126,75 @@ async function windowProblems(windows, root) {
     }
     if (seen.has(id)) problems.push(`${at}.id: "${id}" is used twice`);
     seen.add(id);
-    problems.push(...(await moduleProblems(at, id, root)));
+    problems.push(...(await moduleProblems(at, id, root, said)));
   }
   return problems;
 }
 
-/** @param {string} at @param {string} id @param {string} root */
-async function moduleProblems(at, id, root) {
+/** Names a window may only use inside render, because only a page has them. */
+const PAGE =
+  /\b(?:document|window|navigator|location|localStorage|sessionStorage|matchMedia|getComputedStyle|requestAnimationFrame|HTMLElement|customElements|Audio|Image) is not defined/;
+
+/**
+ * @param {string} at
+ * @param {string} id
+ * @param {string} root
+ * @param {Set<string>} said A broken file that several windows import is named once.
+ */
+async function moduleProblems(at, id, root, said) {
   const path = `windows/${id}.js`;
   if (!isFile(root, path)) return [`${at}.id: there is no file "${path}"`];
+  let module;
   try {
-    const module = await load(join(root, path));
-    return typeof module.render === 'function'
-      ? []
-      : [`${at}.id: ${path} must export a function called render`];
+    module = await load(join(root, path));
   } catch (error) {
+    // Paths inside the project are told from it, whichever way the system wrote its folder.
+    const reason = [realpathSync(root), root].reduce(
+      (text, folder) => text.split(`${folder}${sep}`).join(''),
+      error instanceof Error ? error.message : String(error),
+    );
+    const other = /, in ([^,]+\.js)(?=, in line \d+$|$)/.exec(reason)?.[1];
+    if (other && other.split(sep).join('/') !== path) {
+      const line = `${other.split(sep).join('/')}: ${reason.replace(`, in ${other}`, '')}`;
+      if (said.has(line)) return [];
+      said.add(line);
+      return [line];
+    }
     return [
-      `${at}.id: ${path} does not load (${error instanceof Error ? error.message : error}); ` +
-        'anything that uses the page belongs inside render',
+      `${at}.id: ${path} does not load (${reason})` +
+        (PAGE.test(reason)
+          ? '; anything that uses the page belongs inside render'
+          : ''),
     ];
   }
+  return typeof module.render === 'function'
+    ? []
+    : [`${at}.id: ${path} must export a function called render`];
+}
+
+/**
+ * What the windows say is wrong with the content they show, each line once. Each line names its file. Run it on a
+ * configuration that has no problems of its own.
+ * @param {import('../../src/types.js').Config} config
+ * @param {string} root
+ */
+export async function contentProblems(config, root) {
+  /** @type {Set<string>} */
+  const found = new Set();
+  for (const { id } of config.windows) {
+    const path = `windows/${id}.js`;
+    const module = await load(join(root, path));
+    if (typeof module.problems !== 'function') continue;
+    try {
+      const lines = module.problems();
+      if (Array.isArray(lines))
+        for (const line of lines) found.add(String(line));
+      else found.add(`${path}: problems() must return a list`);
+    } catch (error) {
+      found.add(
+        `${path}: checking its content failed: ${error instanceof Error ? error.message : error}`,
+      );
+    }
+  }
+  return [...found];
 }

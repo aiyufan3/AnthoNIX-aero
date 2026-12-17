@@ -3,8 +3,11 @@
 A Frutiger Aero desktop for the web: glass windows over a bright sea, in plain
 JavaScript and CSS with no runtime dependencies.
 
-Under construction. The startup screen, the desktop, its windows, the taskbar
-and the Start menu work; more windows and an assistant come next.
+Under construction. The startup screen, the desktop, its windows, the taskbar,
+the Start menu and the content windows work; an assistant comes next.
+
+It comes with a made-up person, Mira Tidewell, so that every window has
+something to show. The windows say she is made up.
 
 ## Run it
 
@@ -31,10 +34,20 @@ Then open the address it prints.
 ## Make it yours
 
 Change `aero.config.js`: the name, the texts, the tint, the pictures, the
-startup sound and the list of windows are all there. A new window is one more entry in that list and
-one file in `windows/`.
+startup sound and the list of windows are all there. A new window is one more
+entry in that list of windows, and one file in `windows/`.
 
-`npm run build` checks the file and names the field when something is wrong.
+Then put yourself in `content/`: `person.js`, `projects.js` and `notes.js`, and
+set `fictional` to `false` in `person.js`. A new project or note is one more
+entry in its file.
+
+The leak scan stops a real email address, so that none is published by mistake.
+To publish yours, add a line such as `email you@example.org`, with your own
+address, to `scan-allow.txt`. It is then allowed everywhere: in the files, the
+history and the built site.
+
+`npm run build` checks these files and names the file, the entry and the field
+when something is wrong.
 
 The startup screen plays its sound after a press, since a browser plays nothing
 before one. Set `sound` to `null` and it runs at once, without a sound and
@@ -58,6 +71,7 @@ stops keys, addresses and other things that should not be public.
 | ---------------- | ---------------------------------------------------------------------- |
 | `src/`           | The desktop itself                                                     |
 | `windows/`       | One file for each window                                               |
+| `content/`       | The person, the projects and the notes that the windows show           |
 | `brand/`         | The default logo, its icons and the wallpaper, with terms of their own |
 | `sounds/`        | The startup sound, made from sine waves and noise                      |
 | `scripts/steps/` | The build: small numbered steps, run in order                          |

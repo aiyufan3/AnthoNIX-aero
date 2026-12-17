@@ -43,6 +43,25 @@ export function makeProject() {
   return copy;
 }
 
+/** A copy of this project as it is, for a test that changes its content. @returns {string} The folder. */
+export function copyProject() {
+  const copy = realpathSync(mkdtempSync(join(tmpdir(), 'aero-')));
+  for (const path of [
+    'package.json',
+    'LICENSE',
+    'aero.config.js',
+    'media.json',
+    'src',
+    'scripts',
+    'windows',
+    'content',
+    'brand',
+    'sounds',
+  ])
+    cpSync(join(root, path), join(copy, path), { recursive: true });
+  return copy;
+}
+
 /** @param {string} project @returns {string} The built site. */
 export function buildProject(project) {
   execFileSync('node', ['scripts/build.js'], { cwd: project });

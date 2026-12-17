@@ -104,7 +104,7 @@ test('a mistake in a file that a window imports is named with that file', () => 
   addEntry();
   writeFileSync(join(project, 'windows/a.js'), 'export const a = ;');
   addFile("import { a } from './a.js';\nexport const render = () => a;");
-  assert.match(build().stderr, /windows\/a\.js, in line 1/);
+  assert.match(build().stderr, /\n {2}windows\/a\.js: .*, in line 1\n/);
 });
 
 test('a picture of a window is published once media.json accounts for it', () => {

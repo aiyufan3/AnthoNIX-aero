@@ -27,6 +27,9 @@ export default {
   // `icon` is one of the names in src/icons.js.
   windows: [
     { id: 'welcome', title: 'Welcome', icon: 'globe' },
+    { id: 'about', title: 'About', icon: 'person' },
+    { id: 'projects', title: 'Projects', icon: 'folder' },
+    { id: 'notes', title: 'Notes', icon: 'book' },
     { id: 'make-it-yours', title: 'Make it yours', icon: 'brush' },
   ],
 };
