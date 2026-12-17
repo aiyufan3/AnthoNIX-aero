@@ -125,6 +125,7 @@ button {
 
 button:focus-visible,
 .icon:focus-visible,
+.icon[data-keyed]:focus,
 .window-body :focus-visible {
   outline: 2px solid #fff;
   outline-offset: 1px;
@@ -230,7 +231,8 @@ button:focus-visible,
     border: 2px solid Highlight;
   }
 
-  .icon:focus-visible {
+  .icon:focus-visible,
+  .icon[data-keyed]:focus {
     outline: 2px dashed CanvasText;
     outline-offset: 3px;
   }
