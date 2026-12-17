@@ -1,37 +1,64 @@
 import { expect, test as base } from '@playwright/test';
 
-/** A page on which anything that goes wrong fails the test, unless the test takes it out of `problems` itself. */
-export const test = /** @type {typeof base.extend<{ problems: string[] }>} */ (
-  base.extend
-)({
-  problems: [
-    async ({ page }, use) => {
-      /** @type {string[]} */
-      const problems = [];
-      page.on('console', (message) => {
-        if (['error', 'warning'].includes(message.type()))
-          problems.push(message.text());
-      });
-      page.on('pageerror', (error) => problems.push(String(error)));
-      page.on('requestfailed', (request) => {
-        // Leaving a page cuts off a sound that was still loading; that is no fault of the page.
-        if (
-          request.resourceType() === 'media' &&
-          /abort|cancel/i.test(request.failure()?.errorText ?? '')
-        )
-          return;
-        problems.push(`failed ${request.url()}`);
-      });
-      page.on('response', (response) => {
-        if (response.status() >= 400)
-          problems.push(`${response.status()} ${response.url()}`);
-      });
-      await use(problems);
-      expect(problems).toEqual([]);
-    },
-    { auto: true },
-  ],
-});
+/**
+ * A page on which anything that goes wrong fails the test, unless the test takes it out of `problems` itself; and a
+ * browser that has opened the site once before its first test.
+ */
+export const test =
+  /** @type {typeof base.extend<{ problems: string[] }, { warm: void }>} */ (
+    base.extend
+  )({
+    // On a slow machine the first page a browser opens takes seconds to come to life: on CI the first WebKit test of a
+    // run once waited out its five seconds that way. Each worker opens the site once, before its first test, and a
+    // test never pays for the start of its browser. A failure here is left to the tests to find.
+    warm: [
+      async ({ browser }, use, worker) => {
+        const page = await browser.newPage();
+        try {
+          await page.goto(String(worker.config.metadata.own), {
+            timeout: 30_000,
+          });
+          await page.keyboard.press('Escape');
+          await page
+            .locator('#startup')
+            .waitFor({ state: 'detached', timeout: 30_000 });
+        } catch {
+          // Warming up is a courtesy; the tests say what is wrong.
+        } finally {
+          await page.close();
+        }
+        await use();
+      },
+      { scope: 'worker', auto: true },
+    ],
+    problems: [
+      async ({ page }, use) => {
+        /** @type {string[]} */
+        const problems = [];
+        page.on('console', (message) => {
+          if (['error', 'warning'].includes(message.type()))
+            problems.push(message.text());
+        });
+        page.on('pageerror', (error) => problems.push(String(error)));
+        page.on('requestfailed', (request) => {
+          // Leaving a page cuts off a sound that was still loading; that is no fault of the page.
+          if (
+            request.resourceType() === 'media' &&
+            /abort|cancel/i.test(request.failure()?.errorText ?? '')
+          )
+            return;
+          problems.push(`failed ${request.url()}`);
+        });
+        page.on('response', (response) => {
+          if (response.status() >= 400)
+            problems.push(`${response.status()} ${response.url()}`);
+        });
+        await use(problems);
+        expect(problems).toEqual([]);
+      },
+      { auto: true },
+    ],
+  });
 export { expect };
 
 /**
